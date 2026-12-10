@@ -1,0 +1,10 @@
+import Link from "next/link";
+export default function NeedLogin({ what }: { what: string }) {
+  return (
+    <div className="ok">
+      <h2>Entre na sua conta</h2>
+      <p className="meta">Entre para ver {what}.</p>
+      <Link className="btn" href="/entrar">Entrar</Link>
+    </div>
+  );
+}
