@@ -61,3 +61,48 @@ export const COLORACAO: string[] = ${JSON.stringify(v.COLSUB)};
 export type RawPro = { id: number; nome: string; bairro: string; nota: number; av: number; d: { base: number; km: number; raio: number } | null; h: [number, number]; folga: number[]; cores?: number[]; s: [CategoryId, string, number, number, number][] };
 export const RAW_PROS: RawPro[] = ${JSON.stringify(pros)};
 `);
+
+// Ilustrações dos cards da tela inicial e dos serviços (unhas, cabelo, cílios, sobrancelha):
+// copia as funções de desenho do layout tal como estão.
+const pickAny = (name) => {
+  const m = new RegExp("(^|[;\\s])const " + name + "=").exec(js);
+  if (!m) throw new Error("não achei " + name);
+  const start = m.index + m[1].length;
+  let i = js.indexOf("=", start) + 1, depth = 0, q = null;
+  for (; i < js.length; i++) {
+    const c = js[i];
+    if (q) { if (c === "\\") i++; else if (c === q) q = null; continue; }
+    if (c === "'" || c === '"' || c === "`") q = c;
+    else if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c)) depth--;
+    else if (c === ";" && depth === 0) break;
+  }
+  return js.slice(start, i + 1);
+};
+const pickFn = (name) => {
+  const start = js.indexOf("function " + name + "(");
+  if (start < 0) throw new Error("não achei " + name);
+  let i = js.indexOf("{", start), depth = 0, q = null;
+  for (; i < js.length; i++) {
+    const c = js[i];
+    if (q) { if (c === "\\") i++; else if (c === q) q = null; continue; }
+    if (c === "'" || c === '"' || c === "`") q = c;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) break;
+  }
+  return js.slice(start, i + 1);
+};
+const ilu = [
+  "let gid=0;",
+  ...["HAIR", "ESTILOS", "CORES", "REP", "solid"].map(pickAny),
+  ...["lashSvg", "nailSvg", "hairSvg", "browSvg", "svcSvg"].map(pickFn),
+].join("\n");
+out("src/lib/ilustracoes.ts", `// @ts-nocheck
+// Gerado por scripts/sincronizar-layout.mjs: desenhos do layout (cards da tela inicial e serviços).
+import { IC } from "./icons";
+import { COLORACAO as COLSUB } from "./layout-data";
+${ilu}
+/** Desenho do card de uma categoria na tela inicial (o mesmo do layout). */
+export function catSvg(id: string): string { return REP[id] ? svcSvg(null, [id, REP[id]], 1) : ""; }
+export { svcSvg };
+`);
