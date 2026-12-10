@@ -136,6 +136,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:6px;padding:10px 
 .tile{border-radius:6px;overflow:hidden;background:var(--blush);display:flex;flex-direction:column}
 .tile svg{width:100%;height:auto;display:block}
 .ok svg.wordmark{width:190px;height:auto;color:var(--ink);margin-bottom:12px}
+.sign{text-align:center;padding:28px 0 8px;border-top:1px solid var(--line);margin-top:8px}.sign svg.wordmark{width:150px;height:auto;color:var(--ink);display:block;margin:0 auto 6px}.sign p{margin:0;color:var(--mut);font-size:13px}
 .logo{width:46px;height:46px;flex:none;display:block}
 .brand .hi{display:flex;align-items:center;gap:12px}
 .tile span{font-size:12px;padding:5px 7px;line-height:1.25}
