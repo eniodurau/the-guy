@@ -49,7 +49,7 @@ export async function signInGoogle() {
 }
 export async function signInEmail(email: string) {
   if (DEMO) { const db = load(); db.logged = true; db.profile.email = email; save(db); return; }
-  const { error } = await sb().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  const { error } = await sb().auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + "/" } });
   if (error) throw new Error(authMsg(error.message));
 }
 /** Confere o código que chegou no e-mail (login sem link, funciona no app instalado). */

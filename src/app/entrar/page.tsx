@@ -72,7 +72,7 @@ function Entrar() {
         ) : (
           <>
             <h2>Digite o código</h2>
-            <p className="meta">Enviamos um código de 6 dígitos para <b>{email}</b>. Ele vale por 1 hora. Se não achar, olhe no spam.</p>
+            <p className="meta">Enviamos um e-mail para <b>{email}</b>. Digite aqui o código de 6 dígitos ou toque no link do e-mail neste aparelho. Se não achar, olhe no spam.</p>
             <form className="form" onSubmit={check}>
               <input ref={codeRef} className="otp" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => typeCode(e.target.value)} placeholder="000000" aria-label="Código do e-mail" />
               <button className="btn full" disabled={busy || code.length < 6}>{busy ? "Entrando…" : "Entrar"}</button>
