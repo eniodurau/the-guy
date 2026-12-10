@@ -210,64 +210,6 @@ insert into public.working_hours (professional_id, weekday, start_time, end_time
   ('00000000-0000-4000-8000-000000000013', 6, '10:00', '19:00') on conflict do nothing;
 
 insert into public.professionals (id, display_name, neighborhood_id, pix_key, pix_name, verified, active, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count)
-values ('00000000-0000-4000-8000-000000000015', 'Gabi T. (exemplo)', (select id from public.neighborhoods where name = 'Batel'), 'exemplo@theguy.app', 'Gabi T.', true, true, true, 10, 2, 8, array[]::text[], 4.8, 58) on conflict (id) do nothing;
-insert into public.services (professional_id, category_id, name, price, price_from, duration_min, at_home) values
-  ('00000000-0000-4000-8000-000000000015', 'depilacao', 'Perna inteira', 70, false, 50, true),
-  ('00000000-0000-4000-8000-000000000015', 'depilacao', 'Meia perna', 45, false, 30, true),
-  ('00000000-0000-4000-8000-000000000015', 'depilacao', 'Axila', 25, false, 15, true),
-  ('00000000-0000-4000-8000-000000000015', 'depilacao', 'Virilha completa', 60, false, 30, true),
-  ('00000000-0000-4000-8000-000000000015', 'depilacao', 'Buço', 20, false, 10, true);
-insert into public.working_hours (professional_id, weekday, start_time, end_time) values
-  ('00000000-0000-4000-8000-000000000015', 1, '9:00', '19:00'),
-  ('00000000-0000-4000-8000-000000000015', 2, '9:00', '19:00'),
-  ('00000000-0000-4000-8000-000000000015', 3, '9:00', '19:00'),
-  ('00000000-0000-4000-8000-000000000015', 4, '9:00', '19:00'),
-  ('00000000-0000-4000-8000-000000000015', 5, '9:00', '19:00'),
-  ('00000000-0000-4000-8000-000000000015', 6, '9:00', '19:00') on conflict do nothing;
-
-insert into public.professionals (id, display_name, neighborhood_id, pix_key, pix_name, verified, active, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count)
-values ('00000000-0000-4000-8000-000000000016', 'Espaço Lisa (exemplo)', (select id from public.neighborhoods where name = 'Centro'), 'exemplo@theguy.app', 'Espaço Lisa', true, true, false, 0, 0, 0, array[]::text[], 4.6, 132) on conflict (id) do nothing;
-insert into public.services (professional_id, category_id, name, price, price_from, duration_min, at_home) values
-  ('00000000-0000-4000-8000-000000000016', 'depilacao', 'Perna inteira', 60, false, 50, false),
-  ('00000000-0000-4000-8000-000000000016', 'depilacao', 'Meia perna', 40, false, 30, false),
-  ('00000000-0000-4000-8000-000000000016', 'depilacao', 'Axila', 20, false, 15, false),
-  ('00000000-0000-4000-8000-000000000016', 'depilacao', 'Virilha completa', 55, false, 30, false),
-  ('00000000-0000-4000-8000-000000000016', 'depilacao', 'Buço', 18, false, 10, false);
-insert into public.working_hours (professional_id, weekday, start_time, end_time) values
-  ('00000000-0000-4000-8000-000000000016', 1, '8:00', '20:00'),
-  ('00000000-0000-4000-8000-000000000016', 2, '8:00', '20:00'),
-  ('00000000-0000-4000-8000-000000000016', 3, '8:00', '20:00'),
-  ('00000000-0000-4000-8000-000000000016', 4, '8:00', '20:00'),
-  ('00000000-0000-4000-8000-000000000016', 5, '8:00', '20:00'),
-  ('00000000-0000-4000-8000-000000000016', 6, '8:00', '20:00') on conflict do nothing;
-
-insert into public.professionals (id, display_name, neighborhood_id, pix_key, pix_name, verified, active, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count)
-values ('00000000-0000-4000-8000-000000000017', 'Sol de Verão (exemplo)', (select id from public.neighborhoods where name = 'Portão'), 'exemplo@theguy.app', 'Sol de Verão', true, true, false, 0, 0, 0, array[]::text[], 4.7, 91) on conflict (id) do nothing;
-insert into public.services (professional_id, category_id, name, price, price_from, duration_min, at_home) values
-  ('00000000-0000-4000-8000-000000000017', 'bronzeamento', 'Bronze na fita', 150, false, 120, false),
-  ('00000000-0000-4000-8000-000000000017', 'bronzeamento', 'Bronze a jato', 110, false, 40, false),
-  ('00000000-0000-4000-8000-000000000017', 'bronzeamento', 'Manutenção do bronze', 80, false, 40, false);
-insert into public.working_hours (professional_id, weekday, start_time, end_time) values
-  ('00000000-0000-4000-8000-000000000017', 1, '9:00', '19:00'),
-  ('00000000-0000-4000-8000-000000000017', 2, '9:00', '19:00'),
-  ('00000000-0000-4000-8000-000000000017', 3, '9:00', '19:00'),
-  ('00000000-0000-4000-8000-000000000017', 4, '9:00', '19:00'),
-  ('00000000-0000-4000-8000-000000000017', 5, '9:00', '19:00'),
-  ('00000000-0000-4000-8000-000000000017', 6, '9:00', '19:00') on conflict do nothing;
-
-insert into public.professionals (id, display_name, neighborhood_id, pix_key, pix_name, verified, active, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count)
-values ('00000000-0000-4000-8000-000000000018', 'Lu Bronze (exemplo)', (select id from public.neighborhoods where name = 'Água Verde'), 'exemplo@theguy.app', 'Lu Bronze', true, true, true, 15, 2.5, 9, array[]::text[], 4.9, 44) on conflict (id) do nothing;
-insert into public.services (professional_id, category_id, name, price, price_from, duration_min, at_home) values
-  ('00000000-0000-4000-8000-000000000018', 'bronzeamento', 'Bronze a jato', 130, false, 40, true),
-  ('00000000-0000-4000-8000-000000000018', 'bronzeamento', 'Manutenção do bronze', 90, false, 40, true);
-insert into public.working_hours (professional_id, weekday, start_time, end_time) values
-  ('00000000-0000-4000-8000-000000000018', 2, '9:00', '18:00'),
-  ('00000000-0000-4000-8000-000000000018', 3, '9:00', '18:00'),
-  ('00000000-0000-4000-8000-000000000018', 4, '9:00', '18:00'),
-  ('00000000-0000-4000-8000-000000000018', 5, '9:00', '18:00'),
-  ('00000000-0000-4000-8000-000000000018', 6, '9:00', '18:00') on conflict do nothing;
-
-insert into public.professionals (id, display_name, neighborhood_id, pix_key, pix_name, verified, active, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count)
 values ('00000000-0000-4000-8000-000000000019', 'Bruna F. (exemplo)', (select id from public.neighborhoods where name = 'Batel'), 'exemplo@theguy.app', 'Bruna F.', true, true, true, 10, 2, 7, array[]::text[], 4.9, 36) on conflict (id) do nothing;
 insert into public.services (professional_id, category_id, name, price, price_from, duration_min, at_home) values
   ('00000000-0000-4000-8000-000000000019', 'personal', 'Aula funcional', 110, false, 60, true),
@@ -295,6 +237,35 @@ insert into public.working_hours (professional_id, weekday, start_time, end_time
   ('00000000-0000-4000-8000-000000000020', 4, '6:00', '21:00'),
   ('00000000-0000-4000-8000-000000000020', 5, '6:00', '21:00'),
   ('00000000-0000-4000-8000-000000000020', 6, '6:00', '21:00') on conflict do nothing;
+
+insert into public.professionals (id, display_name, neighborhood_id, pix_key, pix_name, verified, active, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count)
+values ('00000000-0000-4000-8000-000000000021', 'Lia Makeup (exemplo)', (select id from public.neighborhoods where name = 'Batel'), 'exemplo@theguy.app', 'Lia Makeup', true, true, true, 15, 2.5, 10, array[]::text[], 4.9, 67) on conflict (id) do nothing;
+insert into public.services (professional_id, category_id, name, price, price_from, duration_min, at_home) values
+  ('00000000-0000-4000-8000-000000000021', 'maquiagem', 'Maquiagem social', 180, false, 60, true),
+  ('00000000-0000-4000-8000-000000000021', 'maquiagem', 'Maquiagem para festa', 230, false, 75, true),
+  ('00000000-0000-4000-8000-000000000021', 'maquiagem', 'Maquiagem de noiva', 650, false, 120, true),
+  ('00000000-0000-4000-8000-000000000021', 'maquiagem', 'Aula de automaquiagem', 250, false, 120, false);
+insert into public.working_hours (professional_id, weekday, start_time, end_time) values
+  ('00000000-0000-4000-8000-000000000021', 0, '7:00', '20:00'),
+  ('00000000-0000-4000-8000-000000000021', 2, '7:00', '20:00'),
+  ('00000000-0000-4000-8000-000000000021', 3, '7:00', '20:00'),
+  ('00000000-0000-4000-8000-000000000021', 4, '7:00', '20:00'),
+  ('00000000-0000-4000-8000-000000000021', 5, '7:00', '20:00'),
+  ('00000000-0000-4000-8000-000000000021', 6, '7:00', '20:00') on conflict do nothing;
+
+insert into public.professionals (id, display_name, neighborhood_id, pix_key, pix_name, verified, active, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count)
+values ('00000000-0000-4000-8000-000000000022', 'Studio Bella (exemplo)', (select id from public.neighborhoods where name = 'Centro'), 'exemplo@theguy.app', 'Studio Bella', true, true, false, 0, 0, 0, array[]::text[], 4.7, 104) on conflict (id) do nothing;
+insert into public.services (professional_id, category_id, name, price, price_from, duration_min, at_home) values
+  ('00000000-0000-4000-8000-000000000022', 'maquiagem', 'Maquiagem social', 150, false, 60, false),
+  ('00000000-0000-4000-8000-000000000022', 'maquiagem', 'Maquiagem para festa', 190, false, 75, false),
+  ('00000000-0000-4000-8000-000000000022', 'maquiagem', 'Aula de automaquiagem', 220, false, 120, false);
+insert into public.working_hours (professional_id, weekday, start_time, end_time) values
+  ('00000000-0000-4000-8000-000000000022', 1, '9:00', '20:00'),
+  ('00000000-0000-4000-8000-000000000022', 2, '9:00', '20:00'),
+  ('00000000-0000-4000-8000-000000000022', 3, '9:00', '20:00'),
+  ('00000000-0000-4000-8000-000000000022', 4, '9:00', '20:00'),
+  ('00000000-0000-4000-8000-000000000022', 5, '9:00', '20:00'),
+  ('00000000-0000-4000-8000-000000000022', 6, '9:00', '20:00') on conflict do nothing;
 
 insert into public.professionals (id, display_name, neighborhood_id, pix_key, pix_name, verified, active, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count)
 values ('00000000-0000-4000-8000-000000000014', 'Duda A. (exemplo)', (select id from public.neighborhoods where name = 'Centro'), 'exemplo@theguy.app', 'Duda A.', true, true, false, 0, 0, 0, array[]::text[], 4.4, 61) on conflict (id) do nothing;

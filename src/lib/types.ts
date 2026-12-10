@@ -1,4 +1,4 @@
-export type CategoryId = "cabelos" | "unhas" | "cilios" | "sobrancelha" | "depilacao" | "bronzeamento" | "personal";
+export type CategoryId = "cabelos" | "unhas" | "cilios" | "sobrancelha" | "maquiagem" | "personal";
 
 export type Service = {
   id: string;

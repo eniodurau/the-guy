@@ -33,3 +33,9 @@ a.spot{text-decoration:none}
 .login-links{display:flex;justify-content:space-between}
 .login-links .link{background:none;border:0;color:var(--ink);text-decoration:underline;font-weight:600;cursor:pointer;padding:8px 0}
 .login-links .link[disabled]{color:var(--mut);text-decoration:none;cursor:default}
+/* Cards da tela inicial: ícone gráfico no lugar da foto, tudo reto (sem cantos arredondados) */
+.spots .spot{border-radius:0;border:2px solid #111;box-shadow:4px 4px 0 #111}
+.spots .spot .sp-tag{border-radius:0;border-width:1.5px;font-weight:600}
+.sp-art{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1}
+.sp-art svg{width:74%;height:74%;display:block}
+.c-cabelos .sp-art{color:#C8552B}.c-unhas .sp-art{color:#7F8F2E}.c-cilios .sp-art{color:#D9A520}.c-sobrancelha .sp-art{color:#B5546A}.c-maquiagem .sp-art{color:#C2356B}.c-personal .sp-art{color:#3F6B47}
