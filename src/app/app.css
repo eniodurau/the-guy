@@ -17,3 +17,4 @@ a.search{text-decoration:none}
 .shell{display:flex;flex-direction:column}
 .shell>main{flex:1}
 a.chip{color:var(--ink)}
+a.spot{text-decoration:none}

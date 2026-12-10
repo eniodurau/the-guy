@@ -6,7 +6,7 @@ import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
 import { CATS } from "@/lib/catalog";
 import { catPros, matched } from "@/lib/filter";
-import { IC, LUPA } from "@/lib/icons";
+import { LUPA } from "@/lib/icons";
 import { brl } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 
@@ -21,19 +21,24 @@ export default function Home() {
         <Filters />
         <h2>O que você quer fazer?</h2>
         {prosError && <p className="err">Não deu para carregar as profissionais: {prosError}</p>}
-        <div className="grid">
-          {CATS.map((c, i) => {
-            const ps = pros ? catPros(pros, c.id, f, addr?.neighborhood) : [];
-            const v = ps.flatMap((p) => matched(p, c.id, f, addr?.neighborhood).map((x) => x.price));
-            const pr = !pros ? "…" : v.length ? brl(Math.min(...v)) + " – " + brl(Math.max(...v)) : "Sem horário nesse filtro";
-            return (
-              <Link key={c.id} href={`/categoria/${c.id}`} className={`cat c-${c.id}${i === CATS.length - 1 ? " wide" : ""}`}>
-                <Icon svg={IC[c.id]} />
-                <div><b>{c.nome}</b><br /><span>{ps.length} {ps.length === 1 ? "profissional" : "profissionais"}</span></div>
-                <span className="pr">{pr}</span>
-              </Link>
-            );
-          })}
+        {/* cards altos em duas colunas, a da direita um pouco mais baixa (igual ao layout) */}
+        <div className="spots">
+          {[0, 1].map((col) => (
+            <div key={col} className={col ? "sp-r" : undefined}>
+              {CATS.filter((_, i) => i % 2 === col).map((c) => {
+                const ps = pros ? catPros(pros, c.id, f, addr?.neighborhood) : [];
+                const v = ps.flatMap((p) => matched(p, c.id, f, addr?.neighborhood).map((x) => x.price));
+                return (
+                  <Link key={c.id} href={`/categoria/${c.id}`} className={`spot c-${c.id}`}>
+                    <span className="sp-hd"><span className="sp-tag">{!pros ? "…" : v.length ? "desde " + brl(Math.min(...v)) : "sem horário"}</span></span>
+                    <span className="sp-img"><img src={`/img/${c.id}.webp`} alt="" width={480} height={480} loading="lazy" decoding="async" /></span>
+                    <b>{c.nome}</b>
+                    <small>{ps.length} {ps.length === 1 ? "profissional" : "profissionais"}</small>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
     </Screen>
