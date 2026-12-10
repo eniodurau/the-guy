@@ -6,7 +6,7 @@ import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
 import { CATS } from "@/lib/catalog";
 import { catPros, matched } from "@/lib/filter";
-import { LUPA } from "@/lib/icons";
+import { LUPA, WORDMARK } from "@/lib/icons";
 import { brl } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 
@@ -40,6 +40,7 @@ export default function Home() {
             </div>
           ))}
         </div>
+        <footer className="sign"><Icon svg={WORDMARK} /><p>Beleza em Curitiba, com agenda aberta.</p></footer>
       </div>
     </Screen>
   );
