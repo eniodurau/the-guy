@@ -1,7 +1,9 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
+import { WORDMARK } from "@/lib/icons";
 import { signInEmail, signInGoogle } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import { DEMO } from "@/lib/supabase";
@@ -28,6 +30,7 @@ function Entrar() {
           <><h2>Confira seu e-mail</h2><p className="meta">Mandamos um link para {email}. Toque nele neste aparelho para entrar.</p></>
         ) : (
           <>
+            <Icon svg={WORDMARK} />
             <h2>Entre para reservar</h2>
             <p className="meta">Seus horários, endereços e avaliações ficam guardados na sua conta.</p>
             <button className="btn full" onClick={() => signInGoogle().catch((e) => toast(e.message))}>Entrar com Google</button>

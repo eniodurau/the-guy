@@ -29,12 +29,14 @@ const pick = (name) => {
   }
   return js.slice(start, i + 1);
 };
-const names = ["sv24", "IC", "HOUSE", "LUPA", "CASA", "OK", "PIN", "LISTA", "PESSOA", "CARD", "AJUDA", "PARC", "SAIR", "CHEV", "DOWN", "CLOCK", "CATS", "COLSUB", "PROS", "LOGO"];
+const names = ["sv24", "IC", "HOUSE", "LUPA", "CASA", "OK", "PIN", "LISTA", "PESSOA", "CARD", "AJUDA", "PARC", "SAIR", "CHEV", "DOWN", "CLOCK", "CATS", "COLSUB", "PROS", "LOGO", "WORDMARK"];
 const v = new Function(names.map(pick).join("\n") + "\nreturn {" + names.join(",") + "}")();
 
 let icons = "// Gerado por scripts/sincronizar-layout.mjs. Ícones do layout (SVG em texto).\n";
 icons += "export const IC: Record<string, string> = " + JSON.stringify(v.IC) + ";\n";
 for (const k of names.slice(2, 16)) icons += `export const ${k} = ${JSON.stringify(v[k])};\n`;
+icons += "/** Escrita \"the guy\" (THE pequeno em cima do g), usada na tela de entrada. */\n";
+icons += `export const WORDMARK = ${JSON.stringify(v.WORDMARK)};\n`;
 out("src/lib/icons.ts", icons);
 
 const inner = v.LOGO.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")
