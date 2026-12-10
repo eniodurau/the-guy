@@ -17,5 +17,5 @@ export const DEMO_PROS: Pro[] = RAW_PROS.map((r) => ({
   whatsapp: null,
   pixKey: "exemplo@theguy.app",
   pixName: r.nome,
-  services: r.s.map((x, i) => ({ id: `demo-${r.id}-${i}`, category: x[0], name: x[1], price: x[2], priceFrom: x[0] === "cabelos", duration: x[3], atHome: !!x[4] })),
+  services: r.s.map((x, i) => ({ id: `demo-${r.id}-${i}`, category: x[0], name: x[1], price: x[2], priceFrom: COLORACAO.includes(x[1]), duration: x[3], atHome: !!x[4] })),
 }));

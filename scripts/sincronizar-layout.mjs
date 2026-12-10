@@ -9,7 +9,7 @@ const out = (p, s) => { fs.writeFileSync(new URL("../" + p, import.meta.url), s)
 // 1) CSS: os blocos <style>, sem comentários, com as fontes vindas do next/font
 let css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n");
 css = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n{2,}/g, "\n").trim();
-css = css.replace(/"Archivo Black"/g, 'var(--titulo),"Archivo Black"').replace(/\bPoppins,/g, "var(--texto),Poppins,");
+css = css.replace(/(font(?:-family)?:[^;}]*?)\b(Fraunces|"Archivo Black")([,;}])/g, "$1var(--titulo),$2$3").replace(/\bPoppins,/g, "var(--texto),Poppins,");
 css = css.replace(/\.(addr|menu|svcrow|menu\.sair)>svg/g, ".$1 svg"); // ícones vêm dentro de <span class="ic">
 out("src/app/layout.css", "/* Gerado por scripts/sincronizar-layout.mjs a partir do layout. Não edite à mão: ajustes do app ficam em app.css. */\n" + css + "\n");
 
@@ -29,12 +29,14 @@ const pick = (name) => {
   }
   return js.slice(start, i + 1);
 };
-const names = ["sv24", "IC", "HOUSE", "LUPA", "CASA", "OK", "PIN", "LISTA", "PESSOA", "CARD", "AJUDA", "PARC", "SAIR", "CHEV", "DOWN", "CLOCK", "CATS", "COLSUB", "PROS", "LOGO"];
+const names = ["sv24", "IC", "HOUSE", "LUPA", "CASA", "OK", "PIN", "LISTA", "PESSOA", "CARD", "AJUDA", "PARC", "SAIR", "CHEV", "DOWN", "CLOCK", "CATS", "COLSUB", "PROS", "LOGO", "WORDMARK"];
 const v = new Function(names.map(pick).join("\n") + "\nreturn {" + names.join(",") + "}")();
 
 let icons = "// Gerado por scripts/sincronizar-layout.mjs. Ícones do layout (SVG em texto).\n";
 icons += "export const IC: Record<string, string> = " + JSON.stringify(v.IC) + ";\n";
 for (const k of names.slice(2, 16)) icons += `export const ${k} = ${JSON.stringify(v[k])};\n`;
+icons += "/** Escrita \"the guy\" (THE pequeno em cima do g), usada na tela de entrada. */\n";
+icons += `export const WORDMARK = ${JSON.stringify(v.WORDMARK)};\n`;
 out("src/lib/icons.ts", icons);
 
 const inner = v.LOGO.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")

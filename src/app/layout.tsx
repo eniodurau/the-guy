@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo_Black, Poppins } from "next/font/google";
+import { Fraunces, Poppins } from "next/font/google";
 import { AppProvider } from "@/lib/state";
 import SW from "@/components/SW";
 import "./layout.css";
 import "./app.css";
 
-// mesmas fontes do layout: Archivo Black nos títulos, Poppins no texto
-const titulo = Archivo_Black({ subsets: ["latin"], weight: "400", variable: "--titulo", display: "swap" });
+// mesmas fontes do layout: Fraunces itálico (bem arredondado) nos títulos, Poppins no texto
+const titulo = Fraunces({ subsets: ["latin"], style: "italic", axes: ["SOFT", "opsz"], variable: "--titulo", display: "swap" });
 const texto = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--texto", display: "swap" });
 
 export const metadata: Metadata = {
