@@ -49,8 +49,21 @@ export async function signInGoogle() {
 }
 export async function signInEmail(email: string) {
   if (DEMO) { const db = load(); db.logged = true; db.profile.email = email; save(db); return; }
-  const { error } = await sb().auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/" } });
-  if (error) throw error;
+  const { error } = await sb().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  if (error) throw new Error(authMsg(error.message));
+}
+/** Confere o código que chegou no e-mail (login sem link, funciona no app instalado). */
+export async function verifyEmailCode(email: string, token: string) {
+  if (DEMO) return;
+  const { error } = await sb().auth.verifyOtp({ email, token, type: "email" });
+  if (error) throw new Error(authMsg(error.message));
+}
+export const GOOGLE_ON = DEMO || process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "1";
+function authMsg(m: string) {
+  if (/rate|seconds|too many/i.test(m)) return "Muitas tentativas. Espere um minuto e peça um novo código.";
+  if (/expired|invalid|token/i.test(m)) return "Código errado ou vencido. Confira ou peça outro.";
+  if (/email/i.test(m)) return "Confira o e-mail digitado.";
+  return m;
 }
 export async function signOut() {
   if (DEMO) { const db = load(); db.logged = false; save(db); return; }

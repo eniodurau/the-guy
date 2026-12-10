@@ -6,3 +6,17 @@ project_id = "the-guy"
 # seed.sql (profissionais de exemplo) só roda no banco local e em branches de teste, nunca em produção.
 enabled = true
 sql_paths = ["./seed.sql"]
+
+# Login por código de 6 dígitos no e-mail (sem link, sem SMS).
+# No projeto de produção, cole o mesmo HTML em Authentication > Emails > Templates
+# ("Magic Link" e "Confirm signup").
+[auth.email]
+otp_length = 6
+
+[auth.email.template.magic_link]
+subject = "Seu código The Guy"
+content_path = "./supabase/templates/codigo.html"
+
+[auth.email.template.confirmation]
+subject = "Seu código The Guy"
+content_path = "./supabase/templates/codigo.html"

@@ -25,7 +25,12 @@ Abra http://localhost:3000. Sem as chaves do Supabase, o app roda em **modo demo
 2. Copie `.env.example` para `.env.local` e cole os dois valores.
 3. O banco é criado pelas migrations em `supabase/migrations`. Com a integração do GitHub ligada (pasta `.`), elas rodam sozinhas quando entram na branch `main`. Sem a integração, rode cada arquivo, em ordem, no **SQL Editor**.
 4. Para ter profissionais de exemplo no banco, rode `supabase/seed.sql` no SQL Editor (dá para apagar depois, veja o topo do arquivo).
-5. Login: em **Authentication > Sign In / Providers**, o e-mail já vem ligado. Para o Google, siga o passo a passo do próprio Supabase (precisa criar um "OAuth client" no Google Cloud). Em **Authentication > URL Configuration**, coloque o endereço do site da Vercel em **Site URL** e em **Redirect URLs**.
+5. Login (código de 6 dígitos no e-mail, sem senha e sem SMS):
+   - **Authentication > Emails > Templates**: em **Magic Link** e em **Confirm signup**, troque o assunto para `Seu código The Guy` e cole o HTML de `supabase/templates/codigo.html`. O código aparece no lugar de `{{ .Token }}`.
+   - **Authentication > Sign In / Providers > Email**: deixe **Email OTP Length** em 6. Telefone fica desligado.
+   - **Authentication > Emails > SMTP Settings**: para o e-mail sair com o nome "The Guy" (e sem o limite de poucos e-mails por hora do Supabase), ligue o SMTP próprio. No piloto dá para usar um Gmail da marca com "senha de app" (`smtp.gmail.com`, porta 465); depois, um domínio próprio com Resend.
+   - **Authentication > URL Configuration**: coloque o endereço do site da Vercel em **Site URL** e em **Redirect URLs**.
+   - Google (opcional): crie um "OAuth client" do tipo Web no Google Cloud com a URL de retorno `https://SEU-PROJETO.supabase.co/auth/v1/callback`, cole o Client ID e o Secret em **Sign In / Providers > Google** e, na Vercel, crie a variável `NEXT_PUBLIC_GOOGLE_LOGIN=1`. Sem essa variável o botão do Google fica escondido.
 
 ## Publicar na Vercel
 
