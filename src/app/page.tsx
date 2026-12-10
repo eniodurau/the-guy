@@ -6,7 +6,7 @@ import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
 import { CATS } from "@/lib/catalog";
 import { catPros, matched } from "@/lib/filter";
-import { ART } from "@/lib/art";
+import { catSvg } from "@/lib/ilustracoes";
 import { LUPA, WORDMARK } from "@/lib/icons";
 import { brl } from "@/lib/rules";
 import { useApp } from "@/lib/state";
@@ -32,7 +32,7 @@ export default function Home() {
                 return (
                   <Link key={c.id} href={`/categoria/${c.id}`} className={`spot c-${c.id}`}>
                     <span className="sp-hd"><span className="sp-tag">{!pros ? "…" : v.length ? "desde " + brl(Math.min(...v)) : "sem horário"}</span></span>
-                    <span className="sp-art" dangerouslySetInnerHTML={{ __html: ART[c.id] || "" }} />
+                    <span className="sp-img" dangerouslySetInnerHTML={{ __html: catSvg(c.id) }} />
                     <b>{c.nome}</b>
                     <small>{ps.length} {ps.length === 1 ? "profissional" : "profissionais"}</small>
                   </Link>

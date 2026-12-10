@@ -2,6 +2,7 @@
 // Estado compartilhado entre as telas: filtros, endereço escolhido e conta.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { getAddresses, getMe, getPros, onAuthChange, type Me } from "./api";
+import { concluirCadastro } from "./cadastro";
 import type { Address, Pro } from "./types";
 
 export type Filters = { reg: string; dom: boolean; dia: "qualquer" | number; per: "qualquer" | "manha" | "tarde" | "noite" };
@@ -37,7 +38,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const refresh = () => getMe().then((m) => {
       setMe(m); setMeReady(true);
       if (m) {
-        reloadAddresses();
+        concluirCadastro().catch(() => false).then((novo) => { reloadAddresses(); if (novo) getMe().then(setMe); });
         const next = sessionStorage.getItem("theguy-next"); // volta para a tela de onde a pessoa foi entrar
         if (next) { sessionStorage.removeItem("theguy-next"); if (location.pathname !== next) location.assign(next); }
       } else setAddresses([]);
