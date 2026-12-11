@@ -301,7 +301,7 @@ export async function saveStudioAddress(proId: string, a: StudioAddress) {
   if (!a.street.trim() || !a.number.trim()) throw new Error("Preencha a rua e o número do estúdio");
   const v = { cep: a.cep, street: a.street.trim(), number: a.number.trim(), complement: a.complement.trim() };
   if (DEMO) { localStorage.setItem(STUDIO_KEY, JSON.stringify(v)); return; }
-  const { error } = await sb().from("studio_addresses").upsert({ professional_id: proId, ...v, updated_at: new Date().toISOString() });
+  const { error } = await sb().from("studio_addresses").upsert({ professional_id: proId, ...v });
   if (error) throw new Error(error.message);
 }
 /** Endereço do estúdio de uma reserva: o banco só devolve para a cliente com reserva confirmada (ou para a profissional). */

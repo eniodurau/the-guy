@@ -11,7 +11,12 @@ create table public.studio_addresses (
 alter table public.studio_addresses enable row level security;
 create policy "profissional cuida do endereço do estúdio" on public.studio_addresses for all to authenticated
   using (professional_id = public.my_professional_id()) with check (professional_id = public.my_professional_id());
-grant select, insert, update, delete on public.studio_addresses to authenticated;
+grant select, delete on public.studio_addresses to authenticated;
+grant insert (professional_id, cep, street, number, complement), update (professional_id, cep, street, number, complement) on public.studio_addresses to authenticated;
+create or replace function public.endereco_atualizado() returns trigger language plpgsql set search_path = public as $$
+begin new.updated_at := now(); return new; end $$;
+revoke execute on function public.endereco_atualizado() from public, anon, authenticated;
+create trigger endereco_atualizado before update on public.studio_addresses for each row execute function public.endereco_atualizado();
 
 -- endereço do estúdio para uma reserva: só a cliente (reserva confirmada) ou a própria profissional
 create or replace function public.endereco_estudio(p_booking uuid) returns text
@@ -22,7 +27,7 @@ language sql stable security definer set search_path = public as $$
     join public.professionals p on p.id = b.professional_id
     join public.neighborhoods n on n.id = p.neighborhood_id
    where b.id = p_booking and b.location = 'estudio'
-     and ((b.client_id = auth.uid() and b.status = 'confirmada') or b.professional_id = public.my_professional_id())
+     and ((b.client_id = auth.uid() and b.status = 'confirmada' and b.starts_at > now() - interval '1 day') or b.professional_id = public.my_professional_id())
 $$;
 revoke execute on function public.endereco_estudio(uuid) from public, anon;
 grant execute on function public.endereco_estudio(uuid) to authenticated;
