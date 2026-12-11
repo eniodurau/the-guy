@@ -72,7 +72,7 @@ function Painel() {
           {show.map((b) => (
             <article key={b.id} className="card">
               <div className="row" style={{ justifyContent: "space-between" }}><b>{b.serviceName}</b><b>{brl(b.total)}</b></div>
-              <div className="meta">{when(b)} · {b.clientName || "Cliente"} · {b.location === "casa" ? "Em casa: " + b.addressText : "No estúdio"}</div>
+              <div className="meta">{when(b)} · {b.clientName || "Cliente"} · {b.location === "casa" ? "Em casa: " + (b.addressText ?? "endereço removido") : "No estúdio"}</div>
               {b.details && <div className="meta">{b.details}</div>}
               {b.notes && <div className="meta">Obs.: {b.notes}</div>}
               <div><span className={"status" + (b.status === "confirmada" ? "" : " soft")}>{STATUS[b.status]}</span></div>

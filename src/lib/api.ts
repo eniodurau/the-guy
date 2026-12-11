@@ -72,13 +72,18 @@ export async function signOut() {
 /** Exclui a conta de vez (LGPD). Antes apaga as fotos da profissional no Storage. */
 export async function deleteMyAccount(proId: string | null) {
   if (DEMO) { for (const k of [KEY, "theguy-meupro-v1", "theguy-pedidos-v1", "theguy-addr", "theguy-cadastro"]) localStorage.removeItem(k); window.dispatchEvent(new Event("theguy-data")); return; }
-  if (proId) {
-    const { data } = await sb().storage.from("fotos").list(proId, { limit: 1000 });
+  const { data: motivo, error: e0 } = await sb().rpc("motivo_para_nao_excluir");
+  if (e0) throw new Error(e0.message);
+  if (motivo) throw new Error(String(motivo));
+  if (proId) { // fotos primeiro: depois da exclusão ninguém mais tem permissão nessa pasta
+    const { data, error: e1 } = await sb().storage.from("fotos").list(proId, { limit: 1000 });
+    if (e1) throw new Error("Não consegui apagar suas fotos. Tente de novo.");
     const paths = (data ?? []).map((f) => `${proId}/${f.name}`);
-    if (paths.length) await sb().storage.from("fotos").remove(paths);
+    if (paths.length) { const { error: e2 } = await sb().storage.from("fotos").remove(paths); if (e2) throw new Error("Não consegui apagar suas fotos. Tente de novo."); }
   }
   const { error } = await sb().rpc("excluir_minha_conta");
   if (error) throw new Error(error.message);
+  for (const k of ["theguy-addr", "theguy-cadastro", "theguy-next"]) { localStorage.removeItem(k); sessionStorage.removeItem(k); }
   await sb().auth.signOut().catch(() => null);
   refreshPros();
 }
@@ -261,7 +266,7 @@ export async function lookupCep(cep: string): Promise<{ street: string; neighbor
 const SEL = "id, service_name, category_id, starts_at, location, address_text, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, professionals(id, display_name, whatsapp, pix_key, pix_name, neighborhoods(name)), profiles(full_name, phone)";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toBooking = (r: any): Booking => ({
-  id: r.id, proId: r.professionals?.id, proName: r.professionals?.display_name ?? "", proNeighborhood: r.professionals?.neighborhoods?.name ?? "",
+  id: r.id, proId: r.professionals?.id, proName: r.professionals?.display_name ?? "Profissional removida", proNeighborhood: r.professionals?.neighborhoods?.name ?? "",
   proWhatsapp: r.professionals?.whatsapp ?? null, pixKey: r.professionals?.pix_key ?? null, pixName: r.professionals?.pix_name ?? null,
   clientName: r.profiles?.full_name ?? "", clientPhone: r.profiles?.phone ?? "",
   serviceName: r.service_name, category: r.category_id, startsAt: r.starts_at, location: r.location, addressText: r.address_text,

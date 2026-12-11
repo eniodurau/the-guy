@@ -11,6 +11,16 @@ drop policy if exists "profissional vê as próprias fotos" on storage.objects;
 create policy "profissional vê as próprias fotos" on storage.objects for select to authenticated
   using (bucket_id = 'fotos' and (storage.foldername(name))[1] = public.my_professional_id()::text);
 
+-- Motivo para não poder excluir agora (null = pode). O app pergunta antes de apagar as fotos.
+create or replace function public.motivo_para_nao_excluir() returns text
+language sql stable security definer set search_path = public as $$
+  select case when exists (
+    select 1 from public.bookings b
+    where (b.client_id = auth.uid() or b.professional_id = (select id from public.professionals where user_id = auth.uid()))
+      and b.status in ('aguardando_valor','aguardando_aceite','aguardando_pagamento','pagamento_informado','confirmada'))
+  then 'Você tem reservas em andamento. Cancele ou conclua antes de excluir a conta.' end
+$$;
+
 create or replace function public.excluir_minha_conta() returns void
 language plpgsql security definer set search_path = public as $$
 declare v_uid uuid := auth.uid(); v_pro uuid;
@@ -18,15 +28,10 @@ begin
   if v_uid is null then raise exception 'Entre na sua conta para excluir'; end if;
   select id into v_pro from public.professionals where user_id = v_uid;
 
-  if exists (select 1 from public.bookings
-             where (client_id = v_uid or professional_id = v_pro)
-               and status in ('aguardando_valor','aguardando_aceite','aguardando_pagamento','pagamento_informado','confirmada')
-               and ends_at > now()) then
-    raise exception 'Você tem horários marcados. Cancele ou conclua antes de excluir a conta.';
-  end if;
+  if public.motivo_para_nao_excluir() is not null then raise exception '%', public.motivo_para_nao_excluir(); end if;
 
   -- reservas antigas como cliente: tira endereço e observações
-  update public.bookings set address_text = null, notes = '' where client_id = v_uid;
+  update public.bookings set address_text = null, notes = '', details = '' where client_id = v_uid;
 
   if v_pro is not null then
     update public.services set active = false, photos = '{}', description = '' where professional_id = v_pro;
@@ -42,5 +47,5 @@ begin
   delete from auth.users where id = v_uid;
 end $$;
 
-revoke execute on function public.excluir_minha_conta() from public, anon;
-grant execute on function public.excluir_minha_conta() to authenticated;
+revoke execute on function public.excluir_minha_conta(), public.motivo_para_nao_excluir() from public, anon;
+grant execute on function public.excluir_minha_conta(), public.motivo_para_nao_excluir() to authenticated;

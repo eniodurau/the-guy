@@ -33,7 +33,7 @@ export default function Excluir() {
           <b>O que fica, sem seu nome</b>
           <p className="meta" style={{ margin: 0 }}>As reservas já feitas continuam guardadas sem nome, endereço nem observações, porque são registro de pagamento e comissão.</p>
         </div>
-        <p className="warn">Não dá para desfazer. Se você tiver horário marcado, cancele ou conclua antes.</p>
+        <p className="warn">Não dá para desfazer. Se você tiver reserva em andamento, cancele ou conclua antes. Fotos já vistas podem continuar no cache de quem abriu seu perfil por um tempo.</p>
         <div className="form">
           <label>Digite EXCLUIR para confirmar<input value={txt} onChange={(e) => setTxt(e.target.value)} autoComplete="off" autoCapitalize="characters" /></label>
           <button className="btn" disabled={!ok || busy} onClick={excluir}>{busy ? "Excluindo…" : "Excluir minha conta"}</button>
