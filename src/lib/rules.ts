@@ -64,7 +64,9 @@ export function freeSlots(p: Pro, day: Date, dur: number, busy: Busy[]): { min: 
   if (!h) return [];
   const now = Date.now() + 60 * 60 * 1000; // antecedência mínima de 1h
   const out: { min: number; free: boolean }[] = [];
+  const bloq = p.blocked?.[day.getDay()] ?? [];
   for (let m = h[0]; m + dur <= h[1]; m += SLOT_MIN) {
+    if (bloq.some((b) => b < m + dur && b + 30 > m)) continue;
     const s = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, m).getTime();
     if (s < now) continue;
     const e = s + dur * 60000;

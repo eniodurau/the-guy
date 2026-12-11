@@ -27,6 +27,8 @@ export type Pro = {
   home: HomeService | null;
   /** índice = dia da semana (0 = domingo); null = folga. Valores em minutos desde 0h. */
   hours: ([number, number] | null)[];
+  /** Blocos de 30 min em que não atende (início em minutos desde 0h), mesmo índice de `hours`. */
+  blocked?: number[][];
   colors: string[]; // nomes de cores de esmalte (ver CORES)
   whatsapp: string | null;
   pixKey: string | null;
