@@ -89,10 +89,14 @@ button.slot{cursor:pointer}
 span.btn{display:inline-flex;align-items:center;justify-content:center;opacity:.6}
 /* painel: horários */
 .hrs{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;background:var(--card)}
-.hrs-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-top:1px solid var(--line);min-height:52px}
+.hrs-row{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-top:1px solid var(--line);min-height:52px}
 .hrs-row:first-child{border-top:0}
 .hrs-dia{display:flex;align-items:center;gap:8px;font-weight:600}
 .hrs-dia input{width:18px;height:18px;accent-color:var(--ink)}
 .hrs-h{display:flex;align-items:center;gap:4px;font-size:14px;flex:none}
 .hrs-h select{width:auto;min-width:0;flex:none;border:1px solid var(--line);border-radius:6px;padding:6px 4px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)}
 .hrs .mut{color:var(--mut);font-size:14px}
+.hrs-l{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
+.hrs-pausa .mut{padding-left:26px}
+.hrs-add{align-self:flex-start;margin-left:26px;background:none;border:0;padding:2px 0;font:inherit;font-size:14px;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}
+.hrs-x{background:none;border:0;font-size:20px;line-height:1;color:var(--mut);cursor:pointer;padding:0 2px}

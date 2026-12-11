@@ -15,6 +15,8 @@ export function nextOpen(p: Pro, f: Filters): { day: Date; min: number } | null 
     const [a, b] = PER[f.per];
     let s = Math.max(h[0], a);
     if (i === 0) s = Math.max(s, Math.ceil(nowMin / 30) * 30);
+    const pausa = p.breaks?.[days[i].getDay()];
+    if (pausa && s >= pausa[0] && s < pausa[1]) s = pausa[1];
     if (s < Math.min(h[1], b)) return { day: days[i], min: s };
   }
   return null;

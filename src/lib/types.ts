@@ -27,6 +27,8 @@ export type Pro = {
   home: HomeService | null;
   /** índice = dia da semana (0 = domingo); null = folga. Valores em minutos desde 0h. */
   hours: ([number, number] | null)[];
+  /** Pausa dentro do dia (ex.: almoço), mesmo índice de `hours`. */
+  breaks?: ([number, number] | null)[];
   colors: string[]; // nomes de cores de esmalte (ver CORES)
   whatsapp: string | null;
   pixKey: string | null;
