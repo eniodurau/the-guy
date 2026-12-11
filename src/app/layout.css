@@ -189,7 +189,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:6px;padding:10px 
 .cat span{font-size:13px}
 .cat b{font-size:19px;font-weight:700;font-style:italic;line-height:1.1}
 .cat svg,.cat span,.cat .pr{color:inherit}.cat span{opacity:.85}
-.c-cabelos{background:#FCF8B5;color:#43230E}.c-unhas{background:#ACDDFA;color:#43230E}.c-cilios{background:#FD83A5;color:#43230E}.c-sobrancelha{background:#4F270F;color:#FBF8B0}.c-maquiagem{background:#FCF8B5;color:#43230E}.c-personal{background:#ACDDFA;color:#43230E}
+.c-cabelos{background:#FFF8D5;color:#441910}.c-unhas{background:#441910;color:#A6C9DD}.c-cilios{background:#A6C9DD;color:#68002C}.c-sobrancelha{background:#68002C;color:#FFF8D5}.c-maquiagem{background:#E098AC;color:#68002C}.c-personal{background:#A6C9DD;color:#441910}
 [data-cat=cabelos]{--cbg:#112250;--cfg:#F5F4F0}[data-cat=unhas]{--cbg:#3B507D;--cfg:#F5F4F0}[data-cat=cilios]{--cbg:#BEB7A7;--cfg:#112250}[data-cat=sobrancelha]{--cbg:#3B507D;--cfg:#F5F4F0}[data-cat=maquiagem]{--cbg:#112250;--cfg:#F5F4F0}[data-cat=personal]{--cbg:#BEB7A7;--cfg:#112250}
 [data-cat] .top{background:var(--cbg,var(--berry));color:var(--cfg,var(--berry-ink))}
 [data-cat] .chip[aria-pressed=true]{background:var(--cbg,var(--berry));border-color:var(--cbg,var(--berry));color:var(--cfg,var(--berry-ink))}
