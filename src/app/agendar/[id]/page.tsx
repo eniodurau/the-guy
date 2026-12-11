@@ -40,7 +40,7 @@ function Agendar() {
   if (!p || !sv) return <Screen kind="back" title="Agendar" nav={false}><p className="empty">Serviço não encontrado.</p></Screen>;
 
   const svcs = p.services.filter((x) => x.category === sv.category);
-  const slotsOf = (i: number) => (busy ? freeSlots(p, days[i], sv.duration, busy) : []);
+  const slotsOf = (i: number) => (busy ? freeSlots(p, days[i], sv.duration, busy, local === "casa") : []);
   const dayIdx = d ?? days.findIndex((_, i) => slotsOf(i).some((s) => s.free));
   const fee = p.home ? travelFee(p, addr?.neighborhood) : null;
   const okCasa = !!fee && !fee.out;
@@ -93,8 +93,8 @@ function Agendar() {
             <div>
               <p className="lbl">Onde</p>
               <div className="row">
-                {ch(local === "estudio", `No estúdio (${p.neighborhood})`, () => setLocal("estudio"))}
-                {ch(local === "casa", "Na minha casa" + (okCasa ? ` (+ ${brl(fee.v)})` : fee?.out ? " (fora da área)" : ""), () => setLocal("casa"), !!fee?.out)}
+                {ch(local === "estudio", `No estúdio (${p.neighborhood})`, () => { setLocal("estudio"); setSlot(null); })}
+                {ch(local === "casa", "Na minha casa" + (okCasa ? ` (+ ${brl(fee.v)})` : fee?.out ? " (fora da área)" : ""), () => { setLocal("casa"); setSlot(null); }, !!fee?.out)}
               </div>
             </div>
             <p className="meta" style={{ margin: 0 }}>
@@ -154,6 +154,7 @@ function Agendar() {
         </div>
         <div>
           <p className="lbl">Horários livres</p>
+          <p className="meta" style={{ margin: "0 0 8px" }}>Cada horário já reserva os {sv.duration} min do serviço.</p>
           <div className="slots">
             {!busy ? <p className="meta">Carregando agenda…</p> : dayIdx < 0 ? <p className="meta">Sem horários nos próximos 7 dias.</p> :
               slotsOf(dayIdx).map((s) => <button key={s.min} className="slot" aria-pressed={slot === s.min} disabled={!s.free} aria-label={s.free ? undefined : hhmm(s.min) + " ocupado"} onClick={() => setSlot(s.min)}>{hhmm(s.min)}</button>)}
@@ -164,7 +165,7 @@ function Agendar() {
         {meReady && !me && <p className="warn">Para reservar, você vai entrar com Google ou e-mail. É rapidinho.</p>}
       </div>
       <div className="bar">
-        <div className="sum">{slot != null && dayIdx >= 0 ? <><b>{brl(tot)}</b>{sv.name} · {dayName(days[dayIdx])} {hhmm(slot)}</> : <span className="meta">Escolha serviço, dia e horário</span>}</div>
+        <div className="sum">{slot != null && dayIdx >= 0 ? <><b>{brl(tot)}</b>{sv.name} · {dayName(days[dayIdx])} {hhmm(slot)} às {hhmm(slot + sv.duration)}</> : <span className="meta">Escolha serviço, dia e horário</span>}</div>
         <button className="btn" disabled={!can || sending} onClick={book}>{sending ? "Reservando…" : "Reservar"}</button>
       </div>
     </Screen>

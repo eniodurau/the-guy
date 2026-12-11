@@ -5,14 +5,14 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
-import { bookingAction, getBooking } from "@/lib/api";
+import { answerSuggestion, bookingAction, getBooking } from "@/lib/api";
 import { OK } from "@/lib/icons";
 import { brl, cancelFee, dayName, pixPayload, waLink } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 import { STATUS } from "@/lib/status";
 import type { Booking } from "@/lib/types";
 
-const quando = (b: Booking) => { const d = new Date(b.startsAt); return `${dayName(d)}, ${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`; };
+const quando = (b: Booking, iso = b.startsAt) => { const d = new Date(iso); return `${dayName(d)}, ${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`; };
 
 export default function Reserva() {
   const { id } = useParams<{ id: string }>();
@@ -30,6 +30,9 @@ export default function Reserva() {
 
   const act = async (a: Parameters<typeof bookingAction>[1], msg: string) => {
     try { await bookingAction(b.id, a); toast(msg); setConf(false); load(); } catch (e) { toast((e as Error).message); }
+  };
+  const responder = async (aceitar: boolean) => {
+    try { await answerSuggestion(b.id, aceitar); toast(aceitar ? "Horário trocado" : "Mantido o horário de antes"); load(); } catch (e) { toast((e as Error).message); }
   };
   const copy = async () => { await navigator.clipboard.writeText(pix!); toast("Código Pix copiado"); };
   const resumo = `Oi, ${b.proName}! Reservei pelo The Guy: ${b.serviceName}, ${quando(b)}, ${b.location === "casa" ? "na minha casa (" + b.addressText + ")" : "no estúdio"}. Total ${brl(b.total)}.`;
@@ -53,6 +56,14 @@ export default function Reserva() {
           <div className="svc"><b>Total</b><b>{brl(b.total)}</b></div>
         </div>
 
+        {ativa && b.suggestedStartsAt && (
+          <div className="card">
+            <b>{b.proName} sugeriu outro horário: {quando(b, b.suggestedStartsAt)}</b>
+            <p className="meta" style={{ margin: 0 }}>Se recusar, fica o horário de antes ({quando(b)}).</p>
+            <button className="btn" onClick={() => responder(true)}>Aceitar novo horário</button>
+            <button className="btn ghost" onClick={() => responder(false)}>Manter o horário de antes</button>
+          </div>
+        )}
         {b.status === "aguardando_valor" && <p className="warn">O valor é uma estimativa. {b.proName} confirma o valor final até 12 horas antes. Se ficar igual ou menor, o Pix é liberado aqui. Se ficar maior, você aceita ou recusa sem custo.</p>}
         {b.status === "aguardando_aceite" && (
           <div className="card">

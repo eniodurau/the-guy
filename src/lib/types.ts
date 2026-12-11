@@ -78,6 +78,8 @@ export type Booking = {
   serviceName: string;
   category: CategoryId;
   startsAt: string; // ISO
+  /** Novo horário sugerido pela profissional, esperando a cliente aceitar ou recusar. */
+  suggestedStartsAt?: string | null;
   location: "estudio" | "casa";
   addressText: string | null;
   servicePrice: number;
