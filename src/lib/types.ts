@@ -80,6 +80,8 @@ export type Booking = {
   startsAt: string; // ISO
   /** Novo horário sugerido pela profissional, esperando a cliente aceitar ou recusar. */
   suggestedStartsAt?: string | null;
+  /** O horário veio de sugestão da profissional aceita pela cliente: cancelamento grátis até 4h antes. */
+  fromSuggestion?: boolean;
   location: "estudio" | "casa";
   addressText: string | null;
   servicePrice: number;

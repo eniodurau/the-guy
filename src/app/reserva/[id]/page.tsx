@@ -36,7 +36,7 @@ export default function Reserva() {
   };
   const copy = async () => { await navigator.clipboard.writeText(pix!); toast("Código Pix copiado"); };
   const resumo = `Oi, ${b.proName}! Reservei pelo The Guy: ${b.serviceName}, ${quando(b)}, ${b.location === "casa" ? "na minha casa (" + b.addressText + ")" : "no estúdio"}. Total ${brl(b.total)}.`;
-  const multa = cancelFee(b.startsAt, b.servicePrice);
+  const multa = cancelFee(b.startsAt, b.servicePrice, b.fromSuggestion);
   const paid = ["pagamento_informado", "confirmada"].includes(b.status);
   const ativa = ["aguardando_valor", "aguardando_aceite", "aguardando_pagamento", "pagamento_informado", "confirmada"].includes(b.status);
 
@@ -59,7 +59,7 @@ export default function Reserva() {
         {ativa && b.suggestedStartsAt && (
           <div className="card">
             <b>{b.proName} sugeriu outro horário: {quando(b, b.suggestedStartsAt)}</b>
-            <p className="meta" style={{ margin: 0 }}>Se recusar, fica o horário de antes ({quando(b)}).</p>
+            <p className="meta" style={{ margin: 0 }}>Se aceitar, você pode cancelar sem custo até 4 horas antes. Se recusar, fica o horário de antes ({quando(b)}).</p>
             <button className="btn" onClick={() => responder(true)}>Aceitar novo horário</button>
             <button className="btn ghost" onClick={() => responder(false)}>Manter o horário de antes</button>
           </div>
@@ -93,7 +93,7 @@ export default function Reserva() {
 
         {ativa && (!conf ? <button className="link" onClick={() => setConf(true)}>Cancelar horário</button> : (
           <div className="card">
-            <p className="warn">{paid && multa ? `Faltam menos de 24 horas. ${b.proName} fica com 30% do serviço (${brl(multa)}) e devolve ${brl(b.total - multa)} por Pix, com o deslocamento.` : paid ? `Sem custo: ${b.proName} devolve ${brl(b.total)} por Pix.` : "Sem custo: você ainda não pagou nada."}</p>
+            <p className="warn">{paid && multa ? `Faltam menos de ${b.fromSuggestion ? 4 : 24} horas. ${b.proName} fica com 30% do serviço (${brl(multa)}) e devolve ${brl(b.total - multa)} por Pix, com o deslocamento.` : paid ? `Sem custo: ${b.proName} devolve ${brl(b.total)} por Pix.` : "Sem custo: você ainda não pagou nada."}</p>
             <button className="btn" onClick={() => act("cancelar", "Horário cancelado")}>Confirmar cancelamento</button>
             <button className="btn ghost" onClick={() => setConf(false)}>Manter horário</button>
           </div>

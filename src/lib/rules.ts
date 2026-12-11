@@ -89,8 +89,9 @@ export function freeSlots(p: Pro, day: Date, dur: number, busy: Busy[], casa = f
 }
 
 export const hoursUntil = (iso: string) => (new Date(iso).getTime() - Date.now()) / 36e5;
-/** Multa de cancelamento da cliente: grátis com 24h ou mais; depois, 30% do serviço. */
-export const cancelFee = (startsAt: string, servicePrice: number) => (hoursUntil(startsAt) >= 24 ? 0 : Math.round(servicePrice * MULTA_TARDIA));
+/** Multa de cancelamento da cliente: grátis com 24h ou mais (4h se o horário veio de sugestão aceita); depois, 30% do serviço. */
+export const cancelFee = (startsAt: string, servicePrice: number, horarioSugerido = false) =>
+  (hoursUntil(startsAt) >= 24 || (horarioSugerido && hoursUntil(startsAt) >= 4) ? 0 : Math.round(servicePrice * MULTA_TARDIA));
 
 // ---------- Pix (BR Code "copia e cola" estático, padrão do Banco Central) ----------
 function crc16(s: string) {

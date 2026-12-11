@@ -4,7 +4,7 @@
 import { DEMO, sb } from "./supabase";
 import { DEMO_PROS } from "./demo-data";
 import { BAIRROS } from "./catalog";
-import { servicePrice, travelFee, COMISSAO } from "./rules";
+import { cancelFee, servicePrice, travelFee, COMISSAO } from "./rules";
 import type { Address, Booking, BookingStatus, NewBooking, Pro, Profile, Service } from "./types";
 import type { Busy } from "./rules";
 
@@ -287,13 +287,13 @@ export async function lookupCep(cep: string): Promise<{ street: string; neighbor
 }
 
 // ---------------- reservas ----------------
-const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, location, address_text, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, professionals(id, display_name, whatsapp, pix_key, pix_name, neighborhoods(name)), profiles(full_name, phone)";
+const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, horario_sugerido, location, address_text, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, professionals(id, display_name, whatsapp, pix_key, pix_name, neighborhoods(name)), profiles(full_name, phone)";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toBooking = (r: any): Booking => ({
   id: r.id, proId: r.professionals?.id, proName: r.professionals?.display_name ?? "Profissional removida", proNeighborhood: r.professionals?.neighborhoods?.name ?? "",
   proWhatsapp: r.professionals?.whatsapp ?? null, pixKey: r.professionals?.pix_key ?? null, pixName: r.professionals?.pix_name ?? null,
   clientName: r.profiles?.full_name ?? "", clientPhone: r.profiles?.phone ?? "",
-  serviceName: r.service_name, category: r.category_id, startsAt: r.starts_at, suggestedStartsAt: r.suggested_starts_at ?? null, location: r.location, addressText: r.address_text,
+  serviceName: r.service_name, category: r.category_id, startsAt: r.starts_at, suggestedStartsAt: r.suggested_starts_at ?? null, fromSuggestion: !!r.horario_sugerido, location: r.location, addressText: r.address_text,
   servicePrice: Number(r.service_price), travelFee: Number(r.travel_fee), total: Number(r.total), status: r.status,
   details: r.details, notes: r.notes, cancelFee: Number(r.cancel_fee), rating: r.rating,
 });
@@ -359,7 +359,7 @@ export async function bookingAction(id: string, acao: Acao, valor?: number, quem
       recusar_valor: () => { b.status = "cancelada_cliente"; },
       cancelar: () => {
         if (quem === "profissional") { b.status = "cancelada_profissional"; return; }
-        b.cancelFee = paid && (new Date(b.startsAt).getTime() - Date.now()) / 36e5 < 24 ? Math.round(b.servicePrice * 0.3) : 0; b.status = "cancelada_cliente";
+        b.cancelFee = paid ? cancelFee(b.startsAt, b.servicePrice, b.fromSuggestion) : 0; b.status = "cancelada_cliente";
       },
       recusar: () => { b.status = "recusada"; },
       concluir: () => { b.status = "concluida"; },
@@ -387,7 +387,7 @@ export async function suggestTime(id: string, quando: Date) {
 export async function answerSuggestion(id: string, aceitar: boolean) {
   if (DEMO) {
     const db = load(), b = db.bookings.find((x) => x.id === id);
-    if (b?.suggestedStartsAt) { if (aceitar) b.startsAt = b.suggestedStartsAt; b.suggestedStartsAt = null; save(db); }
+    if (b?.suggestedStartsAt) { if (aceitar) { b.startsAt = b.suggestedStartsAt; b.fromSuggestion = true; } b.suggestedStartsAt = null; save(db); }
     return;
   }
   const { error } = await sb().rpc("responder_sugestao", { p_booking: id, p_aceitar: aceitar });
