@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import Screen from "@/components/Screen";
 import { saveProfile } from "@/lib/api";
@@ -26,6 +27,7 @@ export default function Dados() {
           <button className="btn" onClick={save}>Salvar</button>
           <p className="meta" style={{ margin: 0 }}>Seu celular vai para a profissional só quando você reserva com ela, para combinar o atendimento.</p>
         </div>
+        <Link className="dangerlink" href="/perfil/excluir" style={{ alignSelf: "flex-start" }}>Excluir minha conta</Link>
       </div>
     </Screen>
   );
