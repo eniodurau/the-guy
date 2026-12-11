@@ -117,7 +117,7 @@ async function fetchPros(): Promise<Pro[]> {
   if (error) throw error;
   return (data ?? []).map(toPro);
 }
-const PRO_SEL = "id, display_name, bio, photo_url, instagram, whatsapp, pix_key, pix_name, verified, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count, neighborhoods(name), services(id, category_id, name, description, photos, price, price_from, duration_min, at_home, active), working_hours(weekday, start_time, end_time, break_start, break_end)";
+const PRO_SEL = "id, display_name, bio, photo_url, instagram, whatsapp, pix_key, pix_name, verified, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count, neighborhoods(name), services(id, category_id, name, description, photos, price, price_from, duration_min, at_home, active), working_hours(weekday, start_time, end_time, blocked_slots)";
 const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toPro = (r: any): Pro => ({
@@ -128,7 +128,7 @@ const toPro = (r: any): Pro => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   hours: [0, 1, 2, 3, 4, 5, 6].map((d) => { const w = r.working_hours.find((x: any) => x.weekday === d); return w ? [toMin(w.start_time), toMin(w.end_time)] as [number, number] : null; }),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  breaks: [0, 1, 2, 3, 4, 5, 6].map((d) => { const w = r.working_hours.find((x: any) => x.weekday === d); return w?.break_start ? [toMin(w.break_start), toMin(w.break_end)] as [number, number] : null; }),
+  blocked: [0, 1, 2, 3, 4, 5, 6].map((d) => (r.working_hours.find((x: any) => x.weekday === d)?.blocked_slots ?? []) as number[]),
   colors: r.polish_colors ?? [],
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   services: r.services.map((s: any) => ({ id: s.id, category: s.category_id, name: s.name, description: s.description ?? "", photos: s.photos ?? [], price: Number(s.price), priceFrom: s.price_from, duration: s.duration_min, atHome: s.at_home, active: s.active })),
@@ -167,15 +167,16 @@ export async function saveMyPro(proId: string, e: ProEdit) {
   refreshPros();
 }
 /** Horário semanal de atendimento (índice = dia da semana, 0 = domingo; minutos desde 0h). Sem horário a profissional não aparece nas buscas. */
-export async function saveHours(proId: string, hours: ([number, number] | null)[], breaks: ([number, number] | null)[]) {
+export async function saveHours(proId: string, hours: ([number, number] | null)[], blocked: number[][]) {
   if (hours.some((h) => h && !(h[1] > h[0]))) throw new Error("O fim precisa ser depois do começo");
-  if (breaks.some((b, d) => b && !(hours[d] && b[0] > hours[d]![0] && b[1] > b[0] && b[1] < hours[d]![1]))) throw new Error("A pausa precisa ficar dentro do horário do dia");
+  // só guarda bloqueios dentro do horário do dia
+  blocked = blocked.map((b, d) => { const h = hours[d]; return h ? [...new Set(b)].filter((m) => m >= h[0] && m + 30 <= h[1]).sort((x, y) => x - y) : []; });
   if (DEMO) {
-    localStorage.setItem(MINE_KEY, JSON.stringify({ ...demoMine(), hours, breaks }));
+    localStorage.setItem(MINE_KEY, JSON.stringify({ ...demoMine(), hours, blocked }));
     return refreshPros();
   }
   const t = (m: number) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-  const rows = hours.flatMap((h, d) => (h ? [{ professional_id: proId, weekday: d, start_time: t(h[0]), end_time: t(h[1]), break_start: breaks[d] ? t(breaks[d]![0]) : null, break_end: breaks[d] ? t(breaks[d]![1]) : null }] : []));
+  const rows = hours.flatMap((h, d) => (h ? [{ professional_id: proId, weekday: d, start_time: t(h[0]), end_time: t(h[1]), blocked_slots: blocked[d] }] : []));
   const fechados = hours.flatMap((h, d) => (h ? [] : [d]));
   if (rows.length) {
     const { error } = await sb().from("working_hours").upsert(rows, { onConflict: "professional_id,weekday" });

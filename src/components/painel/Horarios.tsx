@@ -1,5 +1,6 @@
 "use client";
-// Aba "Horários" do painel: dias, horários de atendimento e pausa (ex.: almoço). Sem horário, a profissional não aparece para as clientes.
+// Aba "Horários" do painel: dias e horário de atendimento; tocando no dia abre a grade (30 em 30 min)
+// para marcar os horários em que não atende. Sem horário, a profissional não aparece para as clientes.
 import { useEffect, useState } from "react";
 import { getMyPro, saveHours } from "@/lib/api";
 import { hhmm } from "@/lib/rules";
@@ -8,26 +9,26 @@ import { useApp } from "@/lib/state";
 const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const ORDEM = [1, 2, 3, 4, 5, 6, 0];
 const PADRAO: [number, number] = [9 * 60, 18 * 60];
-const PAUSA: [number, number] = [12 * 60, 13 * 60];
 const OPCOES = Array.from({ length: 33 }, (_, i) => 6 * 60 + i * 30); // 06:00 até 22:00
 type H = ([number, number] | null)[];
 
 export default function Horarios({ proId }: { proId: string }) {
   const { toast } = useApp();
   const [h, setH] = useState<H | null>(null);
-  const [pz, setPz] = useState<H>([null, null, null, null, null, null, null]);
+  const [bl, setBl] = useState<number[][]>([[], [], [], [], [], [], []]);
+  const [aberto, setAberto] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { getMyPro(proId).then((p) => { setH(p.hours); if (p.breaks) setPz(p.breaks); }).catch((x) => toast(x.message)); }, [proId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { getMyPro(proId).then((p) => { setH(p.hours); if (p.blocked) setBl(p.blocked); }).catch((x) => toast(x.message)); }, [proId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!h) return <p className="loading">Carregando…</p>;
-  const set = (d: number, v: [number, number] | null) => { setH(h.map((x, i) => (i === d ? v : x))); if (!v) setP(d, null); };
-  const setP = (d: number, v: [number, number] | null) => setPz((cur) => cur.map((x, i) => (i === d ? v : x)));
+  const set = (d: number, v: [number, number] | null) => setH(h.map((x, i) => (i === d ? v : x)));
+  const toggle = (d: number, m: number) => setBl(bl.map((x, i) => (i !== d ? x : x.includes(m) ? x.filter((y) => y !== m) : [...x, m])));
   const sel = (label: string, val: number, on: (m: number) => void) => (
     <select aria-label={label} value={val} onChange={(e) => on(Number(e.target.value))}>{OPCOES.map((m) => <option key={m} value={m}>{hhmm(m)}</option>)}</select>
   );
   const salvar = async () => {
     setBusy(true);
-    try { await saveHours(proId, h, pz); toast("Horários salvos"); } catch (x) { toast((x as Error).message); } finally { setBusy(false); }
+    try { await saveHours(proId, h, bl); toast("Horários salvos"); } catch (x) { toast((x as Error).message); } finally { setBusy(false); }
   };
   const nenhum = h.every((x) => !x);
 
@@ -36,7 +37,9 @@ export default function Horarios({ proId }: { proId: string }) {
       {nenhum && <p className="warn">Você ainda não tem horário de atendimento, por isso não aparece nas buscas. Marque os dias que atende e salve.</p>}
       <div className="hrs">
         {ORDEM.map((d) => {
-          const v = h[d]; const b = pz[d];
+          const v = h[d];
+          const blocos = v ? Array.from({ length: (v[1] - v[0]) / 30 }, (_, i) => v[0] + i * 30) : [];
+          const nBl = blocos.filter((m) => bl[d].includes(m)).length;
           return (
             <div key={d} className="hrs-row">
               <div className="hrs-l">
@@ -47,17 +50,22 @@ export default function Horarios({ proId }: { proId: string }) {
                   </span>
                 ) : <span className="mut">Fechado</span>}
               </div>
-              {v && (b ? (
-                <div className="hrs-l hrs-pausa">
-                  <span className="mut">Pausa</span>
-                  <span className="hrs-h">
-                    {sel(`${DIAS[d]}: começo da pausa`, b[0], (m) => setP(d, [m, b[1]]))}<span>às</span>{sel(`${DIAS[d]}: fim da pausa`, b[1], (m) => setP(d, [b[0], m]))}
-                    <button className="hrs-x" aria-label={`Tirar pausa de ${DIAS[d]}`} onClick={() => setP(d, null)}>×</button>
-                  </span>
+              {v && (
+                <button className="hrs-add" aria-expanded={aberto === d} onClick={() => setAberto(aberto === d ? null : d)}>
+                  {aberto === d ? "Fechar horários" : nBl ? `${nBl} horário${nBl > 1 ? "s" : ""} sem atender · editar` : "Marcar horários em que não atendo"}
+                </button>
+              )}
+              {v && aberto === d && (
+                <div className="hrs-grade">
+                  <p className="mut">Toque nos horários em que você <b>não</b> vai atender. Cada um vale 30 minutos.</p>
+                  <div className="hrs-slots">
+                    {blocos.map((m) => {
+                      const off = bl[d].includes(m);
+                      return <button key={m} className="hrs-slot" aria-pressed={off} onClick={() => toggle(d, m)}>{hhmm(m)}<small>{off ? "não atendo" : "livre"}</small></button>;
+                    })}
+                  </div>
                 </div>
-              ) : (
-                <button className="hrs-add" onClick={() => setP(d, PAUSA)}>+ Pausa (ex.: almoço)</button>
-              ))}
+              )}
             </div>
           );
         })}
