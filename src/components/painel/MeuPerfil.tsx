@@ -27,6 +27,7 @@ export default function MeuPerfil({ proId, onPreview }: { proId: string; onPrevi
     ["Foto de perfil", !!e.photo],
     ["Descrição com pelo menos 80 letras", e.bio.trim().length >= 80],
     [`Pelo menos 1 serviço com ${FOTOS_MIN} fotos`, pro.services.some((s) => isPublished(pro.id, s))],
+    ["Horário de atendimento (aba Horários)", pro.hours.some(Boolean)],
     [`Todos os serviços com ${FOTOS_MIN} a 5 fotos`, pro.services.length > 0 && pro.services.every((s) => s.photos.length >= FOTOS_MIN)],
   ];
   const pct = Math.round((itens.filter((i) => i[1]).length / itens.length) * 100);

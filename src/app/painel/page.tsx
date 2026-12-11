@@ -1,9 +1,10 @@
 "use client";
 // Painel da profissional: reservas (valor da coloração, Pix, WhatsApp), perfil e serviços com fotos.
-// Agenda e taxa de deslocamento: por enquanto a equipe ajusta pelo Supabase (próxima etapa).
+// Folgas e taxa de deslocamento: por enquanto a equipe ajusta pelo Supabase (próxima etapa).
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import NeedLogin from "@/components/NeedLogin";
+import Horarios from "@/components/painel/Horarios";
 import MeuPerfil from "@/components/painel/MeuPerfil";
 import ServicosFotos from "@/components/painel/ServicosFotos";
 import Screen from "@/components/Screen";
@@ -13,8 +14,8 @@ import { useApp } from "@/lib/state";
 import { STATUS } from "@/lib/status";
 import type { Booking } from "@/lib/types";
 
-type Aba = "reservas" | "perfil" | "servicos";
-const ABAS: [Aba, string][] = [["reservas", "Reservas"], ["perfil", "Meu perfil"], ["servicos", "Serviços e fotos"]];
+type Aba = "reservas" | "perfil" | "servicos" | "horarios";
+const ABAS: [Aba, string][] = [["reservas", "Reservas"], ["perfil", "Meu perfil"], ["servicos", "Serviços e fotos"], ["horarios", "Horários"]];
 
 export default function Page() { return <Suspense fallback={null}><Painel /></Suspense>; }
 
@@ -51,7 +52,7 @@ function Painel() {
     <Screen kind="back" title="Painel da profissional" back="/perfil">
       {abas}
       <div className="pad">
-        {aba === "perfil" ? <MeuPerfil proId={me.proId} onPreview={() => router.push(`/profissional/${me.proId}?previa=1`)} /> : <ServicosFotos proId={me.proId} />}
+        {aba === "perfil" ? <MeuPerfil proId={me.proId} onPreview={() => router.push(`/profissional/${me.proId}?previa=1`)} /> : aba === "horarios" ? <Horarios proId={me.proId} /> : <ServicosFotos proId={me.proId} />}
       </div>
     </Screen>
   );

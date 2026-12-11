@@ -164,6 +164,26 @@ export async function saveMyPro(proId: string, e: ProEdit) {
   if (antes?.photo_url && antes.photo_url !== e.photo) await apagarFotos([antes.photo_url]);
   refreshPros();
 }
+/** Horário semanal de atendimento (índice = dia da semana, 0 = domingo; minutos desde 0h). Sem horário a profissional não aparece nas buscas. */
+export async function saveHours(proId: string, hours: ([number, number] | null)[]) {
+  if (hours.some((h) => h && !(h[1] > h[0]))) throw new Error("O fim precisa ser depois do começo");
+  if (DEMO) {
+    localStorage.setItem(MINE_KEY, JSON.stringify({ ...demoMine(), hours }));
+    return refreshPros();
+  }
+  const t = (m: number) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  const rows = hours.flatMap((h, d) => (h ? [{ professional_id: proId, weekday: d, start_time: t(h[0]), end_time: t(h[1]) }] : []));
+  const fechados = hours.flatMap((h, d) => (h ? [] : [d]));
+  if (rows.length) {
+    const { error } = await sb().from("working_hours").upsert(rows, { onConflict: "professional_id,weekday" });
+    if (error) throw new Error(error.message);
+  }
+  if (fechados.length) {
+    const { error } = await sb().from("working_hours").delete().eq("professional_id", proId).in("weekday", fechados);
+    if (error) throw new Error(error.message);
+  }
+  refreshPros();
+}
 /** Apaga do Storage fotos que saíram do perfil (LGPD: não deixar foto pública esquecida). */
 async function apagarFotos(urls: string[]) {
   const paths = urls.map((u) => u.split("/storage/v1/object/public/fotos/")[1]).filter(Boolean);
