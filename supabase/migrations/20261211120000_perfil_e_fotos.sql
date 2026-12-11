@@ -45,7 +45,7 @@ exception when duplicate_object then null; end $$;
 -- Foto só vale se estiver na pasta da própria profissional no Storage do projeto
 -- (impede link para site de fora, que poderia rastrear quem abre o perfil).
 create or replace function public.foto_da_profissional(p_pro uuid, p_url text) returns boolean
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select p_url ~ ('^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/fotos/' || p_pro::text || '/[A-Za-z0-9._-]+$')
 $$;
 create or replace function public.conferir_fotos() returns trigger language plpgsql set search_path = public as $$
