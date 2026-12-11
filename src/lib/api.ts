@@ -138,11 +138,18 @@ export async function saveMyPro(proId: string, e: ProEdit) {
   }
   const { data: n } = await sb().from("neighborhoods").select("id").eq("name", e.neighborhood).maybeSingle();
   if (!n) throw new Error("Bairro não encontrado");
+  const { data: antes } = await sb().from("professionals").select("photo_url").eq("id", proId).single();
   const { error } = await sb().from("professionals").update({
     display_name: e.name, neighborhood_id: n.id, bio: e.bio, photo_url: e.photo, instagram: e.instagram, home_service: e.homeService,
   }).eq("id", proId);
   if (error) throw new Error(error.message);
+  if (antes?.photo_url && antes.photo_url !== e.photo) await apagarFotos([antes.photo_url]);
   refreshPros();
+}
+/** Apaga do Storage fotos que saíram do perfil (LGPD: não deixar foto pública esquecida). */
+async function apagarFotos(urls: string[]) {
+  const paths = urls.map((u) => u.split("/storage/v1/object/public/fotos/")[1]).filter(Boolean);
+  if (paths.length) await sb().storage.from("fotos").remove(paths).catch(() => null);
 }
 export async function saveService(proId: string, s: Service): Promise<string> {
   if (s.photos.length > FOTOS_MAX) throw new Error(`No máximo ${FOTOS_MAX} fotos`);
@@ -152,10 +159,12 @@ export async function saveService(proId: string, s: Service): Promise<string> {
     localStorage.setItem(MINE_KEY, JSON.stringify({ ...cur, services }));
     refreshPros(); return id;
   }
+  const antes = s.id ? (await sb().from("services").select("photos").eq("id", s.id).single()).data?.photos as string[] | undefined : undefined;
   const row = { professional_id: proId, category_id: s.category, name: s.name, description: s.description, photos: s.photos, price: s.price, price_from: s.priceFrom, duration_min: s.duration, at_home: s.atHome };
   const q = s.id ? sb().from("services").update(row).eq("id", s.id).select("id").single() : sb().from("services").insert(row).select("id").single();
   const { data, error } = await q;
   if (error) throw new Error(error.message);
+  if (antes) await apagarFotos(antes.filter((u) => !s.photos.includes(u)));
   refreshPros();
   return data.id;
 }

@@ -8,7 +8,7 @@ import Screen from "@/components/Screen";
 import { CATS, CORES } from "@/lib/catalog";
 import { nextOpen, openTxt } from "@/lib/filter";
 import { HOUSE, IC } from "@/lib/icons";
-import { brl, DIAS, feeTxt, hhmm, priceTxt } from "@/lib/rules";
+import { brl, DIAS, feeTxt, hhmm, priceTxt, bgUrl } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 import { getMyPro, isPublished } from "@/lib/api";
 import type { Pro } from "@/lib/types";
@@ -74,7 +74,7 @@ function Perfil() {
               <div key={x.id} className={x.photos.length ? "pp-svc com-fotos" : "pp-svc"}>
                 {x.photos.length > 0 && (
                   <div className="carousel">{x.photos.map((u, i) => (
-                    <button key={u} className="foto" style={{ backgroundImage: `url(${u})` }} aria-label={`Foto ${i + 1} de ${x.name}`} onClick={() => setVer({ fotos: x.photos, nome: x.name, i })} />
+                    <button key={u} className="foto" style={{ backgroundImage: bgUrl(u) }} aria-label={`Foto ${i + 1} de ${x.name}`} onClick={() => setVer({ fotos: x.photos, nome: x.name, i })} />
                   ))}</div>
                 )}
                 <div className="ln">

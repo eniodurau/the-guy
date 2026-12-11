@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FOTOS_MAX, FOTOS_MIN, getMyPro, removeService, saveService, uploadPhoto } from "@/lib/api";
 import { CATS } from "@/lib/catalog";
-import { brl } from "@/lib/rules";
+import { brl, bgUrl } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 import type { Pro, Service } from "@/lib/types";
 
@@ -33,7 +33,7 @@ export default function ServicosFotos({ proId }: { proId: string }) {
                 <span className={"pill " + (ok ? "ok" : "no")}>{ok ? "No ar" : `Faltam ${FOTOS_MIN - s.photos.length}`}</span>
               </div>
               <div className="thumbs">{Array.from({ length: FOTOS_MAX }, (_, i) => s.photos[i]
-                ? <span key={i} style={{ backgroundImage: `url(${s.photos[i]})` }} />
+                ? <span key={i} style={{ backgroundImage: bgUrl(s.photos[i]) }} />
                 : <span key={i} className="empty" />)}</div>
               <div className="row"><button className="btn sm" onClick={() => setEd(structuredClone(s))}>Editar serviço e fotos</button></div>
             </article>
@@ -92,7 +92,7 @@ function Editor({ proId, s: inicial, onClose }: { proId: string; s: Service; onC
             {Array.from({ length: FOTOS_MAX }, (_, i) => {
               const f = s.photos[i];
               if (f) return (
-                <div key={i} className="slot has" style={{ backgroundImage: `url(${f})` }}>
+                <div key={i} className="slot has" style={{ backgroundImage: bgUrl(f) }}>
                   <button className="x" aria-label="Remover foto" onClick={() => set({ photos: s.photos.filter((_, j) => j !== i) })}>×</button>
                   {i === 0 && <span className="cover">Capa</span>}
                   <span className="mv">

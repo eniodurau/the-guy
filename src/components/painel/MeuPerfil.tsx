@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FOTOS_MIN, getMyPro, isPublished, saveMyPro, uploadPhoto, type ProEdit } from "@/lib/api";
 import { BAIRROS } from "@/lib/catalog";
-import { ini } from "@/lib/rules";
+import { ini, bgUrl } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 import type { Pro } from "@/lib/types";
 
@@ -57,7 +57,7 @@ export default function MeuPerfil({ proId, onPreview }: { proId: string; onPrevi
       <div className="form">
         <p className="lbl" style={{ margin: 0 }}>Foto de perfil</p>
         <div className="avatar-edit">
-          <div className="avbig" style={e.photo ? { backgroundImage: `url(${e.photo})` } : undefined}>{e.photo ? "" : ini(e.name || "?")}</div>
+          <div className="avbig" style={e.photo ? { backgroundImage: bgUrl(e.photo) } : undefined}>{e.photo ? "" : ini(e.name || "?")}</div>
           <div className="stack" style={{ gap: 8 }}>
             <button className="btn sm" disabled={busy} onClick={() => file.current?.click()}>{e.photo ? "Trocar foto" : "Adicionar foto"}</button>
             {e.photo && <button className="dangerlink" style={{ padding: 0, textAlign: "left" }} onClick={() => set({ photo: null })}>Remover</button>}
