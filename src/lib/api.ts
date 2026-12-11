@@ -286,6 +286,35 @@ export async function lookupCep(cep: string): Promise<{ street: string; neighbor
   return { street: r.logradouro, neighborhood: nb, city: r.localidade };
 }
 
+// ---------------- endereço do estúdio ----------------
+export type StudioAddress = { cep: string; street: string; number: string; complement: string };
+const STUDIO_KEY = "theguy-estudio-v1";
+/** Endereço completo do estúdio da própria profissional (null se ainda não colocou). */
+export async function getStudioAddress(proId: string): Promise<StudioAddress | null> {
+  if (DEMO) { try { return JSON.parse(localStorage.getItem(STUDIO_KEY) || "null"); } catch { return null; } }
+  const { data, error } = await sb().from("studio_addresses").select("cep, street, number, complement").eq("professional_id", proId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function saveStudioAddress(proId: string, a: StudioAddress) {
+  if (!/^\d{5}-?\d{3}$/.test(a.cep)) throw new Error("CEP do estúdio inválido");
+  if (!a.street.trim() || !a.number.trim()) throw new Error("Preencha a rua e o número do estúdio");
+  const v = { cep: a.cep, street: a.street.trim(), number: a.number.trim(), complement: a.complement.trim() };
+  if (DEMO) { localStorage.setItem(STUDIO_KEY, JSON.stringify(v)); return; }
+  const { error } = await sb().from("studio_addresses").upsert({ professional_id: proId, ...v, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+/** Endereço do estúdio de uma reserva: o banco só devolve para a cliente com reserva confirmada (ou para a profissional). */
+export async function getBookingStudioAddress(bookingId: string): Promise<string | null> {
+  if (DEMO) {
+    const a = await getStudioAddress(DEMO_ME);
+    return a ? [a.street, a.number, a.complement].filter(Boolean).join(", ") + " · CEP " + a.cep : null;
+  }
+  const { data, error } = await sb().rpc("endereco_estudio", { p_booking: bookingId });
+  if (error) return null;
+  return (data as string | null) ?? null;
+}
+
 // ---------------- reservas ----------------
 const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, horario_sugerido, location, address_text, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, professionals(id, display_name, whatsapp, pix_key, pix_name, neighborhoods(name)), profiles(full_name, phone)";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
-import { answerSuggestion, bookingAction, getBooking } from "@/lib/api";
+import { answerSuggestion, bookingAction, getBooking, getBookingStudioAddress } from "@/lib/api";
 import { OK } from "@/lib/icons";
 import { brl, cancelFee, dayName, pixPayload, waLink } from "@/lib/rules";
 import { useApp } from "@/lib/state";
@@ -20,8 +20,10 @@ export default function Reserva() {
   const [b, setB] = useState<Booking | null | undefined>(undefined);
   const [qr, setQr] = useState<string | null>(null);
   const [conf, setConf] = useState(false);
+  const [estudio, setEstudio] = useState<string | null>(null);
   const load = useCallback(() => getBooking(id).then(setB).catch(() => setB(null)), [id]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (b?.status === "confirmada" && b.location === "estudio") getBookingStudioAddress(b.id).then(setEstudio); else setEstudio(null); }, [b?.id, b?.status, b?.location]);
   const pix = b?.pixKey ? pixPayload(b.pixKey, b.pixName || b.proName, b.total, "TG" + b.id.replace(/-/g, "").slice(0, 20)) : null;
   useEffect(() => { if (pix) QRCode.toDataURL(pix, { margin: 1, width: 440 }).then(setQr); }, [pix]);
 
@@ -47,7 +49,8 @@ export default function Reserva() {
           {b.status === "confirmada" && <Icon svg={OK} />}
           <span className={"status" + (b.status === "confirmada" ? "" : " soft")}>{STATUS[b.status]}</span>
           <h2>{b.serviceName} com {b.proName}</h2>
-          <p style={{ margin: 0 }}>{quando(b)}<br />{b.location === "casa" ? `Na sua casa: ${b.addressText}` : `No estúdio, ${b.proNeighborhood}`}</p>
+          <p style={{ margin: 0 }}>{quando(b)}<br />{b.location === "casa" ? `Na sua casa: ${b.addressText}` : estudio ? `No estúdio: ${estudio}` : `No estúdio, ${b.proNeighborhood}`}</p>
+          {b.location === "estudio" && !estudio && ativa && <p className="meta" style={{ margin: 0 }}>O endereço completo aparece aqui quando a reserva for confirmada.</p>}
           {b.details && <p className="meta" style={{ margin: 0 }}>{b.details}</p>}
         </div>
         <div className="card">
