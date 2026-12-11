@@ -112,3 +112,6 @@ export function feeTxt(p: Pro, bairro: string | null | undefined) {
   if (f.out) return "não chega ao seu endereço (" + kmTxt(f.k) + ")";
   return "+ " + brl(f.v) + " de deslocamento até você (" + kmTxt(f.k) + ")";
 }
+
+/** Valor seguro para background-image (o endereço vai entre aspas). */
+export const bgUrl = (u: string) => `url(${JSON.stringify(u)})`;

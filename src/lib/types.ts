@@ -8,6 +8,11 @@ export type Service = {
   priceFrom: boolean; // "a partir de": preço ajustado pelo comprimento do cabelo (coloração)
   duration: number; // minutos
   atHome: boolean;
+  description: string;
+  /** endereços das fotos do trabalho (3 a 5; a primeira é a capa) */
+  photos: string[];
+  /** false = pausado pela profissional */
+  active?: boolean;
 };
 
 export type HomeService = { base: number; perKm: number; radius: number };
@@ -26,6 +31,9 @@ export type Pro = {
   whatsapp: string | null;
   pixKey: string | null;
   pixName: string | null;
+  photo: string | null;
+  bio: string;
+  instagram: string;
   services: Service[];
 };
 

@@ -39,3 +39,51 @@ a.spot{text-decoration:none}
 .login .lbl{margin:8px 0 0;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
 .login .form select{min-height:44px}
 .inline{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ink);text-decoration:underline;cursor:pointer}
+/* Painel: abas, perfil e serviços com fotos */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 0;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs .chip{flex:none}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.form textarea,.form select{border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:inherit;font-size:16px;font-weight:400;background:var(--card);color:var(--ink)}
+.form textarea{min-height:130px;resize:vertical;line-height:1.45}
+.count{font-size:12px;color:var(--mut);text-align:right;font-weight:500}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.avatar-edit{display:flex;align-items:center;gap:16px}
+.avbig{width:96px;height:96px;border-radius:50%;background:var(--blush) center/cover;display:grid;place-items:center;color:var(--mut);font-family:var(--titulo),Fraunces,serif;font-size:32px;font-weight:700;flex:none;border:1px solid var(--line)}
+.prog{height:6px;background:var(--blush);border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ink);border-radius:3px;transition:width .3s}
+.todo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.todo li{display:flex;flex-direction:row;gap:8px;align-items:center}
+.todo li::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;box-sizing:border-box}
+.todo li.ok{color:var(--mut);text-decoration:line-through}
+.todo li.ok::before{background:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--card)}
+.grid5{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{position:relative;aspect-ratio:4/5;border-radius:6px;background:var(--blush) center/cover;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);font:inherit;font-size:13px;font-weight:600;text-align:center;padding:4px}
+button.slot{cursor:pointer}
+.slot.has{border:0}
+.slot .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.slot .cover{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;padding:2px 6px;border-radius:4px}
+.slot .mv{position:absolute;right:4px;bottom:4px;display:flex;gap:4px}
+.slot .mv button{width:26px;height:26px;border-radius:4px;border:0;background:rgba(255,255,255,.9);color:#111;cursor:pointer;font-weight:700}
+.slot .plus{font-size:28px;line-height:1;display:block;margin-bottom:4px}
+.thumbs{display:flex;gap:6px}
+.thumbs span{display:block;box-sizing:border-box;width:44px;height:55px;border-radius:4px;background:var(--blush) center/cover;flex:none}
+.thumbs span.empty{border:1px dashed var(--line);background:none;padding:0}
+.pill{display:inline-flex;white-space:nowrap;align-self:flex-start;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px}
+.pill.ok{background:var(--ink);color:var(--app)}
+.pill.no{background:var(--blush);color:var(--ink)}
+.svcard .top2{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--app);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:12px 12px 0 0;padding:18px 16px 24px}
+.sheet h2{margin:0 0 4px;font-size:22px}
+.sheet .bar{display:flex;gap:8px;position:sticky;bottom:-24px;background:var(--app);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
+.sheet .bar .btn{flex:1}
+.dangerlink{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;padding:10px 0}
+/* Perfil público: fotos dos serviços (o resto vem do layout) */
+.carousel .foto{aspect-ratio:4/5;border:0;padding:0;border-radius:8px;background:var(--blush) center/cover;scroll-snap-align:start;cursor:zoom-in}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:30;display:flex;align-items:center;justify-content:center}
+.viewer img{max-width:100%;max-height:86vh;object-fit:contain}
+.viewer button{position:absolute;border:0;background:rgba(255,255,255,.15);color:#fff;width:48px;height:48px;border-radius:50%;font-size:22px;cursor:pointer}
+.viewer .vx{top:16px;right:16px}.viewer .vp{left:10px;top:50%}.viewer .vn{right:10px;top:50%}
+.viewer .vc{position:absolute;bottom:20px;color:#fff;font-size:14px}
+span.btn{display:inline-flex;align-items:center;justify-content:center;opacity:.6}

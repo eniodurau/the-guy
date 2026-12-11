@@ -5,7 +5,7 @@ import { DEMO, sb } from "./supabase";
 import { DEMO_PROS } from "./demo-data";
 import { BAIRROS } from "./catalog";
 import { servicePrice, travelFee, COMISSAO } from "./rules";
-import type { Address, Booking, BookingStatus, NewBooking, Pro, Profile } from "./types";
+import type { Address, Booking, BookingStatus, NewBooking, Pro, Profile, Service } from "./types";
 import type { Busy } from "./rules";
 
 // ---------------- armazenamento local do modo demonstração ----------------
@@ -77,27 +77,119 @@ export async function saveProfile(p: Pick<Profile, "name" | "phone" | "cpf">) {
 }
 
 // ---------------- vitrine ----------------
+/** Mínimo e máximo de fotos por serviço. Com menos do mínimo, o serviço não aparece para as clientes. */
+export const FOTOS_MIN = 3, FOTOS_MAX = 5;
+/** Profissionais de exemplo (seed e modo demonstração) não precisam de fotos para aparecer. */
+export const isExample = (proId: string) => proId.startsWith("demo-") || proId.startsWith("00000000-0000-4000-8000-");
+/** Serviço visível para as clientes: ativo e com fotos suficientes. */
+export const isPublished = (proId: string, s: Service) => s.active !== false && (isExample(proId) || s.photos.length >= FOTOS_MIN);
+
 let prosCache: Promise<Pro[]> | null = null;
 export function getPros(): Promise<Pro[]> {
-  if (!prosCache) prosCache = DEMO ? Promise.resolve(DEMO_PROS) : fetchPros();
+  if (!prosCache) prosCache = (DEMO ? Promise.resolve(DEMO_PROS.map((p) => (p.id === DEMO_ME ? demoMine() : p))) : fetchPros())
+    .then((list) => list.map((p) => ({ ...p, services: p.services.filter((s) => isPublished(p.id, s)) })).filter((p) => p.services.length > 0));
   return prosCache;
 }
+export function refreshPros() { prosCache = null; window.dispatchEvent(new Event("theguy-pros")); }
 async function fetchPros(): Promise<Pro[]> {
   const { data, error } = await sb()
     .from("professionals")
-    .select("id, display_name, whatsapp, pix_key, pix_name, verified, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count, neighborhoods(name), services(id, category_id, name, price, price_from, duration_min, at_home, active), working_hours(weekday, start_time, end_time)")
+    .select(PRO_SEL)
     .eq("active", true);
   if (error) throw error;
-  const min = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  return (data ?? []).map(toPro);
+}
+const PRO_SEL = "id, display_name, bio, photo_url, instagram, whatsapp, pix_key, pix_name, verified, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count, neighborhoods(name), services(id, category_id, name, description, photos, price, price_from, duration_min, at_home, active), working_hours(weekday, start_time, end_time)";
+const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const toPro = (r: any): Pro => ({
+  id: r.id, name: r.display_name, neighborhood: r.neighborhoods?.name ?? "", rating: Number(r.rating_avg), ratingCount: r.rating_count,
+  verified: r.verified, whatsapp: r.whatsapp, pixKey: r.pix_key, pixName: r.pix_name,
+  photo: r.photo_url ?? null, bio: r.bio ?? "", instagram: r.instagram ?? "",
+  home: r.home_service ? { base: Number(r.travel_base), perKm: Number(r.travel_per_km), radius: Number(r.travel_radius_km) } : null,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).map((r: any) => ({
-    id: r.id, name: r.display_name, neighborhood: r.neighborhoods?.name ?? "", rating: Number(r.rating_avg), ratingCount: r.rating_count,
-    verified: r.verified, whatsapp: r.whatsapp, pixKey: r.pix_key, pixName: r.pix_name,
-    home: r.home_service ? { base: Number(r.travel_base), perKm: Number(r.travel_per_km), radius: Number(r.travel_radius_km) } : null,
-    hours: [0, 1, 2, 3, 4, 5, 6].map((d) => { const w = r.working_hours.find((x: any) => x.weekday === d); return w ? [min(w.start_time), min(w.end_time)] as [number, number] : null; }),
-    colors: r.polish_colors ?? [],
-    services: r.services.filter((s: any) => s.active).map((s: any) => ({ id: s.id, category: s.category_id, name: s.name, price: Number(s.price), priceFrom: s.price_from, duration: s.duration_min, atHome: s.at_home })),
-  }));
+  hours: [0, 1, 2, 3, 4, 5, 6].map((d) => { const w = r.working_hours.find((x: any) => x.weekday === d); return w ? [toMin(w.start_time), toMin(w.end_time)] as [number, number] : null; }),
+  colors: r.polish_colors ?? [],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  services: r.services.map((s: any) => ({ id: s.id, category: s.category_id, name: s.name, description: s.description ?? "", photos: s.photos ?? [], price: Number(s.price), priceFrom: s.price_from, duration: s.duration_min, atHome: s.at_home, active: s.active })),
+});
+
+// ---------------- perfil da profissional (painel) ----------------
+const DEMO_ME = "demo-1";
+const MINE_KEY = "theguy-meupro-v1";
+function demoMine(): Pro {
+  const base = DEMO_PROS.find((p) => p.id === DEMO_ME)!;
+  try { return { ...base, ...JSON.parse(localStorage.getItem(MINE_KEY) || "{}") }; } catch { return base; }
+}
+/** O perfil da própria profissional, com todos os serviços (inclusive os que ainda não aparecem). */
+export async function getMyPro(proId: string): Promise<Pro> {
+  if (DEMO) return demoMine();
+  const { data, error } = await sb().from("professionals").select(PRO_SEL).eq("id", proId).single();
+  if (error) throw error;
+  return toPro(data);
+}
+export type ProEdit = Pick<Pro, "name" | "neighborhood" | "bio" | "photo" | "instagram"> & { homeService: boolean };
+export async function saveMyPro(proId: string, e: ProEdit) {
+  if (DEMO) {
+    const cur = demoMine();
+    const home = e.homeService ? cur.home ?? { base: 15, perKm: 2, radius: 8 } : null;
+    localStorage.setItem(MINE_KEY, JSON.stringify({ ...cur, name: e.name, neighborhood: e.neighborhood, bio: e.bio, photo: e.photo, instagram: e.instagram, home }));
+    return refreshPros();
+  }
+  const { data: n } = await sb().from("neighborhoods").select("id").eq("name", e.neighborhood).maybeSingle();
+  if (!n) throw new Error("Bairro não encontrado");
+  const { data: antes } = await sb().from("professionals").select("photo_url").eq("id", proId).single();
+  const { error } = await sb().from("professionals").update({
+    display_name: e.name, neighborhood_id: n.id, bio: e.bio, photo_url: e.photo, instagram: e.instagram, home_service: e.homeService,
+  }).eq("id", proId);
+  if (error) throw new Error(error.message);
+  if (antes?.photo_url && antes.photo_url !== e.photo) await apagarFotos([antes.photo_url]);
+  refreshPros();
+}
+/** Apaga do Storage fotos que saíram do perfil (LGPD: não deixar foto pública esquecida). */
+async function apagarFotos(urls: string[]) {
+  const paths = urls.map((u) => u.split("/storage/v1/object/public/fotos/")[1]).filter(Boolean);
+  if (paths.length) await sb().storage.from("fotos").remove(paths).catch(() => null);
+}
+export async function saveService(proId: string, s: Service): Promise<string> {
+  if (s.photos.length > FOTOS_MAX) throw new Error(`No máximo ${FOTOS_MAX} fotos`);
+  if (DEMO) {
+    const cur = demoMine(); const id = s.id || "demo-1-" + uid();
+    const services = s.id ? cur.services.map((x) => (x.id === s.id ? s : x)) : [...cur.services, { ...s, id }];
+    localStorage.setItem(MINE_KEY, JSON.stringify({ ...cur, services }));
+    refreshPros(); return id;
+  }
+  const antes = s.id ? (await sb().from("services").select("photos").eq("id", s.id).single()).data?.photos as string[] | undefined : undefined;
+  const row = { professional_id: proId, category_id: s.category, name: s.name, description: s.description, photos: s.photos, price: s.price, price_from: s.priceFrom, duration_min: s.duration, at_home: s.atHome };
+  const q = s.id ? sb().from("services").update(row).eq("id", s.id).select("id").single() : sb().from("services").insert(row).select("id").single();
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  if (antes) await apagarFotos(antes.filter((u) => !s.photos.includes(u)));
+  refreshPros();
+  return data.id;
+}
+/** Tira o serviço do perfil. Ele continua no banco (pausado) porque reservas antigas apontam para ele. */
+export async function removeService(proId: string, id: string) {
+  if (DEMO) { const cur = demoMine(); localStorage.setItem(MINE_KEY, JSON.stringify({ ...cur, services: cur.services.filter((x) => x.id !== id) })); return refreshPros(); }
+  const { error } = await sb().from("services").update({ active: false }).eq("id", id).eq("professional_id", proId);
+  if (error) throw new Error(error.message);
+  refreshPros();
+}
+/** Diminui a foto no aparelho (até 1600 px, JPEG) e envia para o Storage. Devolve o endereço público. */
+export async function uploadPhoto(proId: string, file: File, lado = 1600): Promise<string> {
+  const blob = await shrink(file, lado);
+  if (DEMO) return await new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(blob); });
+  const path = `${proId}/${Date.now()}-${uid()}.jpg`;
+  const { error } = await sb().storage.from("fotos").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+  if (error) throw new Error(error.message);
+  return sb().storage.from("fotos").getPublicUrl(path).data.publicUrl;
+}
+async function shrink(file: File, lado: number): Promise<Blob> {
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error("Não consegui abrir essa foto. Tente uma JPG ou PNG."); });
+  const k = Math.min(1, lado / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("Falha ao preparar a foto"))), "image/jpeg", 0.82));
 }
 
 /** Intervalos ocupados (reservas e folgas) entre duas datas. */
@@ -166,7 +258,7 @@ const toBooking = (r: any): Booking => ({
 
 export async function createBooking(nb: NewBooking): Promise<string> {
   if (DEMO) {
-    const db = load(), p = DEMO_PROS.find((x) => x.id === nb.proId)!, s = p.services.find((x) => x.id === nb.serviceId)!;
+    const db = load(), p = (nb.proId === DEMO_ME ? demoMine() : DEMO_PROS.find((x) => x.id === nb.proId))!, s = p.services.find((x) => x.id === nb.serviceId)!;
     const addr = db.addresses.find((a) => a.id === nb.addressId);
     const sp = servicePrice(s, nb.options as { comp?: string; add?: string[] });
     const f = nb.location === "casa" ? travelFee(p, addr?.neighborhood) : null;
