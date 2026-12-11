@@ -94,8 +94,8 @@ const pickFn = (name) => {
 };
 const ilu = [
   "let gid=0;",
-  ...["HAIR", "ESTILOS", "CORES", "REP", "solid"].map(pickAny),
-  ...["lashSvg", "nailSvg", "hairSvg", "browSvg", "svcSvg"].map(pickFn),
+  ...["HAIR", "ESTILOS", "CORES", "REP", "solid", "LINE"].map(pickAny),
+  ...["lashSvg", "nailSvg", "hairSvg", "browSvg", "svcSvg", "catArt"].map(pickFn),
 ].join("\n");
 out("src/lib/ilustracoes.ts", `// @ts-nocheck
 // Gerado por scripts/sincronizar-layout.mjs: desenhos do layout (cards da tela inicial e serviços).
@@ -103,6 +103,6 @@ import { IC } from "./icons";
 import { COLORACAO as COLSUB } from "./layout-data";
 ${ilu}
 /** Desenho do card de uma categoria na tela inicial (o mesmo do layout). */
-export function catSvg(id: string): string { return REP[id] ? svcSvg(null, [id, REP[id]], 1) : ""; }
+export function catSvg(id: string): string { return catArt(id); }
 export { svcSvg };
 `);
