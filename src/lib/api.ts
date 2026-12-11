@@ -337,7 +337,7 @@ const demoApps = (): Application[] => { try { return JSON.parse(localStorage.get
 export async function sendPartnerApplication(a: { name: string; category: string; neighborhood: string; instagram: string; whatsapp: string; home: boolean }) {
   if (DEMO) { localStorage.setItem(APPS_KEY, JSON.stringify([{ id: uid(), createdAt: new Date().toISOString(), name: a.name, category: a.category, neighborhood: a.neighborhood, instagram: a.instagram, whatsapp: a.whatsapp, home: a.home, status: "pendente", mine: true }, ...demoApps()])); return; }
   const { error } = await sb().from("partner_applications").insert({ name: a.name, category_id: a.category, neighborhood: a.neighborhood, instagram: a.instagram, whatsapp: a.whatsapp, home_service: a.home });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(/duplicate|unique/i.test(error.message) ? "Você já tem um pedido em análise" : error.message);
 }
 /** Para a equipe (admin): todos os pedidos. Para os outros: só o próprio. */
 export async function getApplications(): Promise<Application[]> {
