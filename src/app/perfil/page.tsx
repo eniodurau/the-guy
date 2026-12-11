@@ -7,6 +7,7 @@ import { signOut } from "@/lib/api";
 import { AJUDA, CHEV, LISTA, PARC, PESSOA, PIN, SAIR } from "@/lib/icons";
 import { ini } from "@/lib/rules";
 import { useApp } from "@/lib/state";
+import { DEMO } from "@/lib/supabase";
 
 const M = ({ href, ico, l, sub }: { href: string; ico: string; l: string; sub?: string }) => (
   <Link className="menu" href={href}><Icon svg={ico} /><span className="grow"><b>{l}</b>{sub && <><br /><small className="meta">{sub}</small></>}</span><Icon svg={CHEV} /></Link>
@@ -26,9 +27,10 @@ export default function Perfil() {
             <M href="/perfil/dados" ico={PESSOA} l="Meus dados" sub="Nome, CPF e celular" />
             <M href="/perfil/enderecos" ico={PIN} l="Meus endereços" sub={`${addresses.length} ${addresses.length === 1 ? "endereço salvo" : "endereços salvos"}`} />
             <M href="/servicos" ico={LISTA} l="Serviços realizados" sub="Histórico e avaliações" />
-            {me.proId && <M href="/painel" ico={LISTA} l="Painel da profissional" sub="Reservas, valores e pagamentos" />}
+            {me.proId && <M href="/painel" ico={LISTA} l="Painel da profissional" sub="Reservas, perfil e fotos" />}
+            {(me.profile.role === "admin" || DEMO) && <M href="/admin/parceiras" ico={PARC} l="Pedidos de parceiras" sub="Aprovar ou recusar profissionais" />}
             <M href="/suporte" ico={AJUDA} l="Suporte" sub="Dúvidas e ajuda" />
-            <M href="/parceira" ico={PARC} l="Seja nossa parceira" sub="Para profissionais de beleza" />
+            {!me.proId && <M href="/parceira" ico={PARC} l="Seja nossa parceira" sub="Para profissionais de beleza" />}
           </div>
           <button className="menu sair" onClick={async () => { await signOut(); toast("Você saiu da conta"); }}><Icon svg={SAIR} /><span className="grow"><b>Sair</b></span></button>
         </div>
