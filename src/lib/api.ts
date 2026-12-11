@@ -331,10 +331,28 @@ export async function bookingAction(id: string, acao: Acao, valor?: number, quem
 }
 
 // ---------------- parceiras ----------------
+export type Application = { id: string; createdAt: string; name: string; category: string; neighborhood: string; instagram: string; whatsapp: string; home: boolean; status: "pendente" | "aprovada" | "recusada"; mine: boolean };
+const APPS_KEY = "theguy-pedidos-v1";
+const demoApps = (): Application[] => { try { return JSON.parse(localStorage.getItem(APPS_KEY) || "[]"); } catch { return []; } };
 export async function sendPartnerApplication(a: { name: string; category: string; neighborhood: string; instagram: string; whatsapp: string; home: boolean }) {
-  if (DEMO) return;
+  if (DEMO) { localStorage.setItem(APPS_KEY, JSON.stringify([{ id: uid(), createdAt: new Date().toISOString(), name: a.name, category: a.category, neighborhood: a.neighborhood, instagram: a.instagram, whatsapp: a.whatsapp, home: a.home, status: "pendente", mine: true }, ...demoApps()])); return; }
   const { error } = await sb().from("partner_applications").insert({ name: a.name, category_id: a.category, neighborhood: a.neighborhood, instagram: a.instagram, whatsapp: a.whatsapp, home_service: a.home });
-  if (error) throw error;
+  if (error) throw new Error(error.message);
+}
+/** Para a equipe (admin): todos os pedidos. Para os outros: só o próprio. */
+export async function getApplications(): Promise<Application[]> {
+  if (DEMO) return demoApps();
+  const { data: { user } } = await sb().auth.getUser();
+  const { data, error } = await sb().from("partner_applications").select("id, created_at, name, category_id, neighborhood, instagram, whatsapp, home_service, status, user_id").order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).map((r: any) => ({ id: r.id, createdAt: r.created_at, name: r.name, category: r.category_id ?? "", neighborhood: r.neighborhood, instagram: r.instagram, whatsapp: r.whatsapp, home: r.home_service, status: r.status, mine: r.user_id === user?.id }));
+}
+export async function decideApplication(id: string, aprovar: boolean) {
+  if (DEMO) { localStorage.setItem(APPS_KEY, JSON.stringify(demoApps().map((a) => (a.id === id ? { ...a, status: aprovar ? "aprovada" : "recusada" } : a)))); return; }
+  const { error } = await sb().rpc(aprovar ? "aprovar_parceira" : "recusar_parceira", { p_app: id });
+  if (error) throw new Error(error.message);
+  refreshPros();
 }
 
 export const commissionOf = (servicePrice: number) => Math.round(servicePrice * COMISSAO * 100) / 100;
