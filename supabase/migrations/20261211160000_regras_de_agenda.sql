@@ -40,6 +40,8 @@ language plpgsql security definer set search_path = public as $$
 declare v_motivo text;
 begin
   if new.status not in ('aguardando_valor','aguardando_aceite','aguardando_pagamento','pagamento_informado','confirmada') then return new; end if;
+  -- uma reserva por vez para a mesma profissional, senão duas reservas coladas feitas juntas passariam sem o intervalo
+  perform pg_advisory_xact_lock(hashtext(new.professional_id::text));
   v_motivo := public.motivo_horario_invalido(new.professional_id, new.starts_at, new.ends_at, new.location = 'casa', new.id);
   if v_motivo is not null then raise exception '%', v_motivo; end if;
   return new;
@@ -53,10 +55,12 @@ returns table (starts_at timestamptz, ends_at timestamptz, em_casa boolean)
 language sql stable security definer set search_path = public as $$
   select b.starts_at, b.ends_at, b.location = 'casa' from public.bookings b
    where b.professional_id = p_professional and b.starts_at < p_to and b.ends_at > p_from
+     and p_to - p_from <= interval '31 days' and p_to > now() - interval '1 day'
      and b.status in ('aguardando_valor','aguardando_aceite','aguardando_pagamento','pagamento_informado','confirmada')
   union all
   select t.starts_at, t.ends_at, false from public.time_off t
    where t.professional_id = p_professional and t.starts_at < p_to and t.ends_at > p_from
+     and p_to - p_from <= interval '31 days' and p_to > now() - interval '1 day'
 $$;
 revoke execute on function public.horarios_ocupados(uuid, timestamptz, timestamptz) from public;
 grant execute on function public.horarios_ocupados(uuid, timestamptz, timestamptz) to anon, authenticated;
@@ -86,6 +90,10 @@ begin
   select * into b from public.bookings where id = p_booking for update;
   if not found or b.client_id is distinct from auth.uid() then raise exception 'Reserva não encontrada'; end if;
   if b.suggested_starts_at is null then raise exception 'Não há sugestão de horário'; end if;
+  if b.status not in ('aguardando_valor','aguardando_aceite','aguardando_pagamento','pagamento_informado','confirmada') or b.starts_at < now() then
+    update public.bookings set suggested_starts_at = null where id = b.id;
+    raise exception 'Essa reserva não está mais ativa';
+  end if;
   if p_aceitar then
     if b.suggested_starts_at < now() + interval '1 hour' then raise exception 'Esse horário já passou. Combine outro com a profissional.'; end if;
     -- o gatilho e a trava de conflito conferem o novo horário de novo
@@ -95,6 +103,17 @@ begin
     update public.bookings set suggested_starts_at = null where id = b.id;
   end if;
 end $$;
+
+-- reserva que sai de ativa (cancelada, concluída, falta) perde a sugestão pendente
+create or replace function public.limpar_sugestao() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.status not in ('aguardando_valor','aguardando_aceite','aguardando_pagamento','pagamento_informado','confirmada') then new.suggested_starts_at := null; end if;
+  return new;
+end $$;
+revoke execute on function public.limpar_sugestao() from public, anon, authenticated;
+drop trigger if exists limpar_sugestao on public.bookings;
+create trigger limpar_sugestao before update of status on public.bookings for each row execute function public.limpar_sugestao();
 
 revoke execute on function public.sugerir_horario(uuid, timestamptz), public.responder_sugestao(uuid, boolean) from public, anon;
 grant execute on function public.sugerir_horario(uuid, timestamptz), public.responder_sugestao(uuid, boolean) to authenticated;

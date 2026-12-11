@@ -377,6 +377,7 @@ export const SUGESTAO_MIN_H = 6;
 export const podeSugerir = (b: Booking) => ACTIVE.includes(b.status) && !b.suggestedStartsAt && new Date(b.startsAt).getTime() - Date.now() > SUGESTAO_MIN_H * 36e5;
 /** A profissional sugere outro horário; o banco confere expediente, bloqueios e intervalo. */
 export async function suggestTime(id: string, quando: Date) {
+  if (isNaN(quando.getTime())) throw new Error("Escolha o novo horário");
   if (quando.getTime() - Date.now() < SUGESTAO_MIN_H * 36e5) throw new Error(`O novo horário precisa ser daqui a mais de ${SUGESTAO_MIN_H} horas`);
   if (DEMO) { const db = load(), b = db.bookings.find((x) => x.id === id); if (b) { b.suggestedStartsAt = quando.toISOString(); save(db); } return; }
   const { error } = await sb().rpc("sugerir_horario", { p_booking: id, p_quando: quando.toISOString() });
