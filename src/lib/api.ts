@@ -69,6 +69,19 @@ export async function signOut() {
   if (DEMO) { const db = load(); db.logged = false; save(db); return; }
   await sb().auth.signOut();
 }
+/** Exclui a conta de vez (LGPD). Antes apaga as fotos da profissional no Storage. */
+export async function deleteMyAccount(proId: string | null) {
+  if (DEMO) { for (const k of [KEY, "theguy-meupro-v1", "theguy-pedidos-v1", "theguy-addr", "theguy-cadastro"]) localStorage.removeItem(k); window.dispatchEvent(new Event("theguy-data")); return; }
+  if (proId) {
+    const { data } = await sb().storage.from("fotos").list(proId, { limit: 1000 });
+    const paths = (data ?? []).map((f) => `${proId}/${f.name}`);
+    if (paths.length) await sb().storage.from("fotos").remove(paths);
+  }
+  const { error } = await sb().rpc("excluir_minha_conta");
+  if (error) throw new Error(error.message);
+  await sb().auth.signOut().catch(() => null);
+  refreshPros();
+}
 export async function saveProfile(p: Pick<Profile, "name" | "phone" | "cpf">) {
   if (DEMO) { const db = load(); db.profile = { ...db.profile, ...p }; save(db); return; }
   const { data: { user } } = await sb().auth.getUser();
