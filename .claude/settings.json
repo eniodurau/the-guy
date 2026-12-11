@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run typecheck)",
+      "Bash(npm run build)",
+      "Bash(node scripts/sincronizar-layout.mjs:*)",
+      "Bash(node scripts/gerar-seed.mjs)",
+      "mcp__supabase__list_tables",
+      "mcp__supabase__list_migrations",
+      "mcp__supabase__get_advisors",
+      "mcp__supabase__search_docs"
+    ],
+    "ask": [
+      "mcp__supabase__apply_migration",
+      "mcp__supabase__execute_sql"
+    ]
+  },
+  "enabledMcpjsonServers": ["supabase"],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/proteger-arquivos.mjs\"" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/checar-tipos.mjs\"", "timeout": 120 }]
+      }
+    ]
+  }
+}
