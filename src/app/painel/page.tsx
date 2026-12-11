@@ -1,8 +1,11 @@
 "use client";
-// Painel da profissional (v1): reservas, valor final da coloração, confirmação do Pix e avisos por WhatsApp.
-// Agenda, serviços e taxa de deslocamento: por enquanto a equipe ajusta pelo Supabase (próxima etapa).
-import { useEffect, useState } from "react";
+// Painel da profissional: reservas (valor da coloração, Pix, WhatsApp), perfil e serviços com fotos.
+// Agenda e taxa de deslocamento: por enquanto a equipe ajusta pelo Supabase (próxima etapa).
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import NeedLogin from "@/components/NeedLogin";
+import MeuPerfil from "@/components/painel/MeuPerfil";
+import ServicosFotos from "@/components/painel/ServicosFotos";
 import Screen from "@/components/Screen";
 import { ACTIVE, bookingAction, commissionOf, proBookings, type Acao } from "@/lib/api";
 import { brl, waLink } from "@/lib/rules";
@@ -10,8 +13,16 @@ import { useApp } from "@/lib/state";
 import { STATUS } from "@/lib/status";
 import type { Booking } from "@/lib/types";
 
-export default function Painel() {
+type Aba = "reservas" | "perfil" | "servicos";
+const ABAS: [Aba, string][] = [["reservas", "Reservas"], ["perfil", "Meu perfil"], ["servicos", "Serviços e fotos"]];
+
+export default function Page() { return <Suspense fallback={null}><Painel /></Suspense>; }
+
+function Painel() {
   const { me, meReady, toast } = useApp();
+  const router = useRouter();
+  const qs = useSearchParams();
+  const aba = (ABAS.find(([id]) => id === qs.get("aba"))?.[0] ?? "reservas") as Aba;
   const [list, setList] = useState<Booking[] | null>(null);
   const [tab, setTab] = useState<"pend" | "prox" | "hist">("pend");
   const [valor, setValor] = useState<Record<string, string>>({});
@@ -31,8 +42,23 @@ export default function Painel() {
   const when = (b: Booking) => new Date(b.startsAt).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const devido = hist.filter((b) => b.status === "concluida").reduce((t, b) => t + commissionOf(b.servicePrice), 0);
 
+  const abas = (
+    <div className="tabs">
+      {ABAS.map(([id, nome]) => <button key={id} className="chip" aria-pressed={aba === id} onClick={() => router.replace(id === "reservas" ? "/painel" : `/painel?aba=${id}`)}>{nome}</button>)}
+    </div>
+  );
+  if (me?.proId && aba !== "reservas") return (
+    <Screen kind="back" title="Painel da profissional" back="/perfil">
+      {abas}
+      <div className="pad">
+        {aba === "perfil" ? <MeuPerfil proId={me.proId} onPreview={() => router.push(`/profissional/${me.proId}?previa=1`)} /> : <ServicosFotos proId={me.proId} />}
+      </div>
+    </Screen>
+  );
+
   return (
     <Screen kind="back" title="Painel da profissional" back="/perfil">
+      {abas}
       <div className="pad sect">
         <div className="row">
           <button className="chip" aria-pressed={tab === "pend"} onClick={() => setTab("pend")}>Pendentes{pend.length ? ` (${pend.length})` : ""}</button>

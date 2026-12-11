@@ -5,7 +5,7 @@ import { ini, nota } from "@/lib/rules";
 export default function ProHead({ p, big, link = true }: { p: Pro; big?: boolean; link?: boolean }) {
   const inner = (
     <>
-      <div className="av" aria-hidden="true" style={big ? { width: 64, height: 64, fontSize: 22 } : undefined}>{ini(p.name)}</div>
+      <div className="av" aria-hidden="true" style={{ ...(big ? { width: 64, height: 64, fontSize: 22 } : {}), ...(p.photo ? { backgroundImage: `url(${p.photo})`, backgroundSize: "cover", backgroundPosition: "center" } : {}) }}>{p.photo ? "" : ini(p.name)}</div>
       <div>
         {big ? <h2 style={{ fontSize: 22 }}>{p.name}</h2> : <h3>{p.name}</h3>}
         <div className="meta">

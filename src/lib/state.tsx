@@ -34,7 +34,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    getPros().then(setPros).catch((e) => setProsError(String(e.message ?? e)));
+    const loadPros = () => getPros().then(setPros).catch((e) => setProsError(String(e.message ?? e)));
+    loadPros();
+    window.addEventListener("theguy-pros", loadPros);
     const refresh = () => getMe().then((m) => {
       setMe(m); setMeReady(true);
       if (m) {
@@ -44,7 +46,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } else setAddresses([]);
     });
     refresh();
-    return onAuthChange(refresh);
+    const off = onAuthChange(refresh);
+    return () => { off(); window.removeEventListener("theguy-pros", loadPros); };
   }, [reloadAddresses]);
 
   const addr = addresses.find((a) => a.id === addrId) ?? null;
