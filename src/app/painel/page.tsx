@@ -8,7 +8,7 @@ import Horarios from "@/components/painel/Horarios";
 import MeuPerfil from "@/components/painel/MeuPerfil";
 import ServicosFotos from "@/components/painel/ServicosFotos";
 import Screen from "@/components/Screen";
-import { ACTIVE, bookingAction, commissionOf, proBookings, type Acao } from "@/lib/api";
+import { ACTIVE, bookingAction, commissionOf, podeSugerir, proBookings, suggestTime, type Acao } from "@/lib/api";
 import { brl, waLink } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 import { STATUS } from "@/lib/status";
@@ -27,6 +27,7 @@ function Painel() {
   const [list, setList] = useState<Booking[] | null>(null);
   const [tab, setTab] = useState<"pend" | "prox" | "hist">("pend");
   const [valor, setValor] = useState<Record<string, string>>({});
+  const [sug, setSug] = useState<Record<string, string>>({}); // reserva → novo horário (datetime-local)
   const load = () => me?.proId && proBookings(me.proId).then(setList).catch(() => setList([]));
   useEffect(() => { load(); }, [me?.proId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -40,6 +41,13 @@ function Painel() {
   const prox = (list ?? []).filter((b) => b.status === "confirmada");
   const hist = (list ?? []).filter((b) => !ACTIVE.includes(b.status));
   const show = tab === "pend" ? pend : tab === "prox" ? prox : hist;
+  const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const mover = (b: Booking, min: number) => setSug({ ...sug, [b.id]: local(new Date(new Date(sug[b.id] || b.startsAt).getTime() + min * 60000)) });
+  const sugerir = async (b: Booking) => {
+    try { await suggestTime(b.id, new Date(sug[b.id])); toast("Sugestão enviada para a cliente"); const n = { ...sug }; delete n[b.id]; setSug(n); load(); }
+    catch (e) { toast((e as Error).message); }
+  };
+  const whenIso = (iso: string) => new Date(iso).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const when = (b: Booking) => new Date(b.startsAt).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const devido = hist.filter((b) => b.status === "concluida").reduce((t, b) => t + commissionOf(b.servicePrice), 0);
 
@@ -88,8 +96,18 @@ function Painel() {
               {b.status === "confirmada" && new Date(b.startsAt) < new Date() && (
                 <div className="row"><button className="btn" onClick={() => act(b, "concluir")}>Atendimento feito</button><button className="btn ghost" onClick={() => act(b, "nao_compareceu")}>Não compareceu</button></div>
               )}
+              {b.suggestedStartsAt && ACTIVE.includes(b.status) && <p className="warn">Você sugeriu <b>{whenIso(b.suggestedStartsAt)}</b>. Esperando a cliente aceitar.</p>}
+              {sug[b.id] != null && (
+                <div className="form">
+                  <label>Novo horário<input type="datetime-local" step={600} value={sug[b.id]} onChange={(e) => setSug({ ...sug, [b.id]: e.target.value })} /></label>
+                  <div className="row"><button className="chip" onClick={() => mover(b, -10)}>10 min antes</button><button className="chip" onClick={() => mover(b, 10)}>10 min depois</button></div>
+                  <div className="row"><button className="btn" onClick={() => sugerir(b)}>Enviar sugestão</button><button className="btn ghost" onClick={() => { const n = { ...sug }; delete n[b.id]; setSug(n); }}>Voltar</button></div>
+                  <p className="meta" style={{ margin: 0 }}>A cliente aceita ou recusa. Se recusar, fica o horário de antes.</p>
+                </div>
+              )}
               {ACTIVE.includes(b.status) && (
                 <div className="row">
+                  {podeSugerir(b) && sug[b.id] == null && <button className="chip" onClick={() => setSug({ ...sug, [b.id]: local(new Date(b.startsAt)) })}>Sugerir outro horário</button>}
                   <a className="chip" href={waLink(b.clientPhone, `Oi, ${b.clientName.split(" ")[0] || ""}! Aqui é do The Guy, sobre seu horário de ${b.serviceName} em ${when(b)}.`)} target="_blank" rel="noreferrer">WhatsApp da cliente</a>
                   <button className="chip" onClick={() => act(b, b.status === "confirmada" ? "cancelar" : "recusar")}>{b.status === "confirmada" ? "Cancelar" : "Recusar"}</button>
                 </div>

@@ -250,7 +250,7 @@ export async function getBusy(proId: string, from: Date, to: Date): Promise<Busy
   }
   const { data, error } = await sb().rpc("horarios_ocupados", { p_professional: proId, p_from: from.toISOString(), p_to: to.toISOString() });
   if (error) throw error;
-  return (data ?? []).map((r: { starts_at: string; ends_at: string }) => ({ start: new Date(r.starts_at).getTime(), end: new Date(r.ends_at).getTime() }));
+  return (data ?? []).map((r: { starts_at: string; ends_at: string; em_casa?: boolean }) => ({ start: new Date(r.starts_at).getTime(), end: new Date(r.ends_at).getTime(), casa: !!r.em_casa }));
 }
 export const ACTIVE: BookingStatus[] = ["aguardando_valor", "aguardando_aceite", "aguardando_pagamento", "pagamento_informado", "confirmada"];
 
@@ -287,13 +287,13 @@ export async function lookupCep(cep: string): Promise<{ street: string; neighbor
 }
 
 // ---------------- reservas ----------------
-const SEL = "id, service_name, category_id, starts_at, location, address_text, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, professionals(id, display_name, whatsapp, pix_key, pix_name, neighborhoods(name)), profiles(full_name, phone)";
+const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, location, address_text, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, professionals(id, display_name, whatsapp, pix_key, pix_name, neighborhoods(name)), profiles(full_name, phone)";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toBooking = (r: any): Booking => ({
   id: r.id, proId: r.professionals?.id, proName: r.professionals?.display_name ?? "Profissional removida", proNeighborhood: r.professionals?.neighborhoods?.name ?? "",
   proWhatsapp: r.professionals?.whatsapp ?? null, pixKey: r.professionals?.pix_key ?? null, pixName: r.professionals?.pix_name ?? null,
   clientName: r.profiles?.full_name ?? "", clientPhone: r.profiles?.phone ?? "",
-  serviceName: r.service_name, category: r.category_id, startsAt: r.starts_at, location: r.location, addressText: r.address_text,
+  serviceName: r.service_name, category: r.category_id, startsAt: r.starts_at, suggestedStartsAt: r.suggested_starts_at ?? null, location: r.location, addressText: r.address_text,
   servicePrice: Number(r.service_price), travelFee: Number(r.travel_fee), total: Number(r.total), status: r.status,
   details: r.details, notes: r.notes, cancelFee: Number(r.cancel_fee), rating: r.rating,
 });
@@ -369,6 +369,27 @@ export async function bookingAction(id: string, acao: Acao, valor?: number, quem
     set[acao]?.(); save(db); return;
   }
   const { error } = await sb().rpc("acao_reserva", { p_booking: id, p_acao: acao, p_valor: valor ?? null });
+  if (error) throw new Error(error.message);
+}
+
+/** Só dá para sugerir outro horário para reservas que começam daqui a mais de 6 horas (e o novo também). */
+export const SUGESTAO_MIN_H = 6;
+export const podeSugerir = (b: Booking) => ACTIVE.includes(b.status) && !b.suggestedStartsAt && new Date(b.startsAt).getTime() - Date.now() > SUGESTAO_MIN_H * 36e5;
+/** A profissional sugere outro horário; o banco confere expediente, bloqueios e intervalo. */
+export async function suggestTime(id: string, quando: Date) {
+  if (quando.getTime() - Date.now() < SUGESTAO_MIN_H * 36e5) throw new Error(`O novo horário precisa ser daqui a mais de ${SUGESTAO_MIN_H} horas`);
+  if (DEMO) { const db = load(), b = db.bookings.find((x) => x.id === id); if (b) { b.suggestedStartsAt = quando.toISOString(); save(db); } return; }
+  const { error } = await sb().rpc("sugerir_horario", { p_booking: id, p_quando: quando.toISOString() });
+  if (error) throw new Error(error.message);
+}
+/** A cliente aceita (a reserva muda de horário) ou recusa (fica no horário de antes). */
+export async function answerSuggestion(id: string, aceitar: boolean) {
+  if (DEMO) {
+    const db = load(), b = db.bookings.find((x) => x.id === id);
+    if (b?.suggestedStartsAt) { if (aceitar) b.startsAt = b.suggestedStartsAt; b.suggestedStartsAt = null; save(db); }
+    return;
+  }
+  const { error } = await sb().rpc("responder_sugestao", { p_booking: id, p_aceitar: aceitar });
   if (error) throw new Error(error.message);
 }
 

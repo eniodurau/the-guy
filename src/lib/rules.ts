@@ -57,20 +57,33 @@ export const dayName = (d: Date) => {
 };
 export const hhmm = (min: number) => String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0");
 
-export type Busy = { start: number; end: number }; // ms
-/** Horários de início livres num dia, para um serviço de `dur` minutos. */
-export function freeSlots(p: Pro, day: Date, dur: number, busy: Busy[]): { min: number; free: boolean }[] {
+export type Busy = { start: number; end: number; casa?: boolean }; // ms; casa = atendimento em casa (intervalo maior)
+/** Intervalo entre dois atendimentos da mesma profissional: 10 min no estúdio, 30 min se um deles for em casa (deslocamento). */
+export const INTERVALO_ESTUDIO = 10, INTERVALO_CASA = 30;
+export const intervalo = (a: boolean, b: boolean) => (a || b ? INTERVALO_CASA : INTERVALO_ESTUDIO);
+const teto10 = (m: number) => Math.ceil(m / 10) * 10;
+/**
+ * Horários de início livres num dia para um serviço de `dur` minutos, já com o intervalo depois de cada atendimento.
+ * Ex.: aula de 50 min no estúdio = 08:00, 09:00, 10:00... (50 min + 10 de intervalo). O banco confere as mesmas regras.
+ */
+export function freeSlots(p: Pro, day: Date, dur: number, busy: Busy[], casa = false): { min: number; free: boolean }[] {
   const h = p.hours[day.getDay()];
   if (!h) return [];
-  const now = Date.now() + 60 * 60 * 1000; // antecedência mínima de 1h
+  const d0 = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+  const toMin = (ms: number) => Math.round((ms - d0) / 60000);
+  // ocupado no dia: reservas/folgas (com intervalo) e horários bloqueados (sem intervalo)
+  const occ = [
+    ...busy.map((b) => { const g = intervalo(casa, !!b.casa); return { a: toMin(b.start) - g, z: toMin(b.end) + g }; }),
+    ...(p.blocked?.[day.getDay()] ?? []).map((b) => ({ a: b, z: b + 30 })),
+  ].filter((o) => o.z > h[0] && o.a < h[1]);
+  const agora = toMin(Date.now() + 60 * 60000); // antecedência mínima de 1h
   const out: { min: number; free: boolean }[] = [];
-  const bloq = p.blocked?.[day.getDay()] ?? [];
-  for (let m = h[0]; m + dur <= h[1]; m += SLOT_MIN) {
-    if (bloq.some((b) => b < m + dur && b + 30 > m)) continue;
-    const s = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, m).getTime();
-    if (s < now) continue;
-    const e = s + dur * 60000;
-    out.push({ min: m, free: !busy.some((b) => b.start < e && b.end > s) });
+  let m = Math.max(h[0], teto10(agora));
+  if (m > h[0] && (m - h[0]) % SLOT_MIN) m = h[0] + Math.ceil((m - h[0]) / SLOT_MIN) * SLOT_MIN; // começa em hora cheia ou meia
+  while (m + dur <= h[1]) {
+    const c = occ.filter((o) => o.a < m + dur && o.z > m);
+    if (!c.length) { out.push({ min: m, free: true }); m += dur + intervalo(casa, false); continue; }
+    m = teto10(Math.max(...c.map((o) => o.z)));
   }
   return out;
 }

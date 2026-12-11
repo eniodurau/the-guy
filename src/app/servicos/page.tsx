@@ -45,6 +45,7 @@ export default function Servicos() {
                   <b>{brl(b.total)}</b>
                 </Link>
                 <div><span className={"status" + (b.status === "confirmada" ? "" : " soft")}>{STATUS[b.status]}</span></div>
+                {tab === "prox" && b.suggestedStartsAt && <p className="warn">{b.proName.split(" ")[0]} sugeriu outro horário. Abra para aceitar ou recusar.</p>}
                 {b.status === "concluida" && (b.rating ? <div className="meta">Sua avaliação: <span className="star">{"★".repeat(b.rating)}</span>{"☆".repeat(5 - b.rating)}</div> : (
                   <div><p className="lbl">Avalie este serviço</p><div className="row">{[1, 2, 3, 4, 5].map((n) => <button key={n} className="chip" aria-label={`${n} estrelas`} onClick={() => rate(b, n)}>{n} ★</button>)}</div></div>
                 ))}
