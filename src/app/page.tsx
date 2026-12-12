@@ -5,13 +5,11 @@ import Filters from "@/components/Filters";
 import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
 import { CATS } from "@/lib/catalog";
-import { catPros, matched } from "@/lib/filter";
 import { LUPA, WORDMARK } from "@/lib/icons";
-import { brl } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 
 export default function Home() {
-  const { me, pros, prosError, f, addr } = useApp();
+  const { me, prosError } = useApp();
   const first = me?.profile.name.split(" ")[0];
   return (
     <Screen kind="hello" title={first ? `Olá, ${first}` : "Olá"}>
@@ -24,12 +22,9 @@ export default function Home() {
         {/* faixas empilhadas nas cores da paleta, uma por categoria (igual ao layout) */}
         <div className="bands">
           {CATS.map((c) => {
-            const ps = pros ? catPros(pros, c.id, f, addr?.neighborhood) : [];
-            const v = ps.flatMap((p) => matched(p, c.id, f, addr?.neighborhood).map((x) => x.price));
             return (
               <Link key={c.id} href={`/categoria/${c.id}`} className={`spot c-${c.id}`}>
                 <b>{c.nome}</b>
-                <small>{ps.length} {ps.length === 1 ? "profissional" : "profissionais"} · {!pros ? "…" : v.length ? "desde " + brl(Math.min(...v)) : "sem horário"}</small>
               </Link>
             );
           })}
