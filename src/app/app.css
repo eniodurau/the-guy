@@ -105,3 +105,6 @@ span.btn{display:inline-flex;align-items:center;justify-content:center;opacity:.
 .hrs-slot small{font-size:10px;font-weight:500;color:var(--mut)}
 .hrs-slot[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .hrs-slot[aria-pressed="true"] small{color:var(--card)}
+.hrs-slot.ag{background:var(--blush);border-style:dashed;border-color:var(--ink);cursor:default}
+.hrs-slot.ag small{color:var(--ink);font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrs-data{margin-left:6px;font-size:12px;font-weight:500;color:var(--mut)}
