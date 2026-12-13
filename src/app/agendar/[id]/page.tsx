@@ -4,7 +4,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import ProHead from "@/components/ProHead";
 import Screen from "@/components/Screen";
-import { ADICIONAIS, COMP, CORES, ESTILOS } from "@/lib/catalog";
+import { ADICIONAIS, COMP, ESTILOS } from "@/lib/catalog";
 import { createBooking, getBusy } from "@/lib/api";
 import { brl, colorPrice, dayName, freeSlots, hhmm, kmTxt, next7, priceTxt, servicePrice, travelFee, type Busy } from "@/lib/rules";
 import { useApp } from "@/lib/state";
@@ -26,7 +26,7 @@ function Agendar() {
   const [d, setD] = useState<number | null>(null);
   const [slot, setSlot] = useState<number | null>(null);
   const [busy, setBusy] = useState<Busy[] | null>(null);
-  const [o, setO] = useState({ cor: "salao", add: [] as string[], estilo: "Natural", lashCor: "Preto", comp: null as string | null, quim: "nao", obs: "" });
+  const [o, setO] = useState({ add: [] as string[], estilo: "Natural", lashCor: "Preto", comp: null as string | null, quim: "nao", obs: "" });
   const [sending, setSending] = useState(false);
   const days = useMemo(() => next7(), []);
 
@@ -34,7 +34,7 @@ function Agendar() {
     if (!p) return;
     getBusy(p.id, days[0], new Date(days[6].getTime() + 864e5)).then(setBusy).catch(() => setBusy([]));
   }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setO((x) => ({ ...x, cor: "salao", add: [], comp: null })); setSlot(null); if (sv && !sv.atHome) setLocal("estudio"); }, [sv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setO((x) => ({ ...x, add: [], comp: null })); setSlot(null); if (sv && !sv.atHome) setLocal("estudio"); }, [sv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!pros) return <Screen kind="back" title="Agendar" nav={false}><p className="loading">Carregando…</p></Screen>;
   if (!p || !sv) return <Screen kind="back" title="Agendar" nav={false}><p className="empty">Serviço não encontrado.</p></Screen>;
@@ -51,7 +51,7 @@ function Agendar() {
 
   function det() {
     const x: string[] = [];
-    if (sv!.category === "unhas") { x.push("Cor: " + (o.cor === "salao" ? "escolho no salão" : o.cor)); if (o.add.length) x.push(o.add.join(", ")); }
+    if (sv!.category === "unhas" && o.add.length) x.push(o.add.join(", "));
     if (sv!.category === "cilios" && sv!.name !== "Lash lifting") x.push(`Estilo ${o.estilo}, fios ${o.lashCor.toLowerCase()}`);
     if (sv!.priceFrom && o.comp) x.push("Cabelo " + COMP.find((c) => c.k === o.comp)!.n.toLowerCase() + (o.quim === "sim" ? ", com química" : "") + ", valor estimado");
     return x.join(" · ");
@@ -65,7 +65,7 @@ function Agendar() {
       const starts = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, slot!);
       const bid = await createBooking({
         serviceId: sv!.id, proId: p!.id, startsAt: starts.toISOString(), location: local, addressId: local === "casa" ? addr!.id : null,
-        options: { comp: o.comp, add: o.add, cor: o.cor, estilo: o.estilo, lashCor: o.lashCor, quim: o.quim }, details: det(), notes: o.obs,
+        options: { comp: o.comp, add: o.add, estilo: o.estilo, lashCor: o.lashCor, quim: o.quim }, details: det(), notes: o.obs,
       });
       router.push(`/reserva/${bid}?nova=1`);
     } catch (e) { toast((e as Error).message); setSending(false); }
@@ -108,14 +108,6 @@ function Agendar() {
 
         {sv.category === "unhas" && (
           <>
-            <div>
-              <p className="lbl">Cor do esmalte</p>
-              <div className="row" style={{ alignItems: "center" }}>
-                {ch(o.cor === "salao", "Decido no salão", () => setO({ ...o, cor: "salao" }))}
-                {p.colors.map((k) => <button key={k} className="swatch" aria-pressed={o.cor === k} aria-label={k} title={k} style={{ background: CORES.find((c) => c.n === k)?.h }} onClick={() => setO({ ...o, cor: k })} />)}
-              </div>
-              <p className="meta" style={{ margin: "6px 0 0" }}>{o.cor === "salao" ? `${p.name} tem ${p.colors.length} cores. Toque numa cor ou decida no salão.` : <>Cor escolhida: <b>{o.cor}</b>. A cor na tela é aproximada.</>}</p>
-            </div>
             <div>
               <p className="lbl">Adicionais</p>
               <div className="row">{ADICIONAIS.map(([n, v]) => <span key={n}>{ch(o.add.includes(n), `${n} + ${brl(v)}`, () => setO({ ...o, add: o.add.includes(n) ? o.add.filter((x) => x !== n) : [...o.add, n] }))}</span>)}</div>

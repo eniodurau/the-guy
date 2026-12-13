@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import Icon from "@/components/Icon";
 import ProHead from "@/components/ProHead";
 import Screen from "@/components/Screen";
-import { CATS, CORES } from "@/lib/catalog";
+import { CATS } from "@/lib/catalog";
 import { nextOpen, openTxt } from "@/lib/filter";
 import { HOUSE, IC } from "@/lib/icons";
 import { brl, DIAS, feeTxt, hhmm, priceTxt, bgUrl } from "@/lib/rules";
@@ -59,12 +59,6 @@ function Perfil() {
             {n && <div className="meta">Agenda aberta a partir de {openTxt(n).toLowerCase()}</div>}
           </div>
         </div>
-        {p.colors.length > 0 && (
-          <div>
-            <p className="lbl">Cores de esmalte disponíveis</p>
-            <div className="row">{p.colors.map((k) => { const c = CORES.find((x) => x.n === k); return <span key={k} className="mini" title={k} style={{ background: c?.h ?? "#ccc" }} />; })}</div>
-          </div>
-        )}
         <h2>{p.services.length} serviços</h2>
         <p className="meta" style={{ margin: 0 }}>{cs.length} {cs.length === 1 ? "categoria" : "categorias"} · de {brl(Math.min(...pr))} a {brl(Math.max(...pr))}</p>
         {cs.map((c) => (

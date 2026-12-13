@@ -5,7 +5,7 @@ import { DEMO, sb } from "./supabase";
 import { DEMO_PROS } from "./demo-data";
 import { BAIRROS } from "./catalog";
 import { cancelFee, servicePrice, travelFee, COMISSAO } from "./rules";
-import type { Address, Booking, BookingStatus, NewBooking, Pro, Profile, Service } from "./types";
+import type { Address, Booking, BookingStatus, ChatMsg, NewBooking, Pro, Profile, Service } from "./types";
 import type { Busy } from "./rules";
 
 // ---------------- armazenamento local do modo demonstração ----------------
@@ -28,7 +28,7 @@ export async function getMe(): Promise<Me> {
   if (!session) return null;
   const u = session.user;
   const [{ data: p }, { data: pro }] = await Promise.all([
-    sb().from("profiles").select("full_name, phone, cpf, role").eq("id", u.id).maybeSingle(),
+    sb().rpc("meu_perfil").maybeSingle<{ full_name: string; phone: string; cpf: string; role: string }>(), // celular e CPF: só a própria pessoa
     sb().from("professionals").select("id").eq("user_id", u.id).maybeSingle(),
   ]);
   return {
@@ -117,12 +117,12 @@ async function fetchPros(): Promise<Pro[]> {
   if (error) throw error;
   return (data ?? []).map(toPro);
 }
-const PRO_SEL = "id, display_name, bio, photo_url, instagram, whatsapp, pix_key, pix_name, verified, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count, neighborhoods(name), services(id, category_id, name, description, photos, price, price_from, duration_min, at_home, active), working_hours(weekday, start_time, end_time, blocked_slots)";
+const PRO_SEL = "id, display_name, bio, photo_url, instagram, pix_key, pix_name, verified, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count, neighborhoods(name), services(id, category_id, name, description, photos, price, price_from, duration_min, at_home, active), working_hours(weekday, start_time, end_time, blocked_slots)";
 const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toPro = (r: any): Pro => ({
   id: r.id, name: r.display_name, neighborhood: r.neighborhoods?.name ?? "", rating: Number(r.rating_avg), ratingCount: r.rating_count,
-  verified: r.verified, whatsapp: r.whatsapp, pixKey: r.pix_key, pixName: r.pix_name,
+  verified: r.verified, whatsapp: null, pixKey: r.pix_key, pixName: r.pix_name,
   photo: r.photo_url ?? null, bio: r.bio ?? "", instagram: r.instagram ?? "",
   home: r.home_service ? { base: Number(r.travel_base), perKm: Number(r.travel_per_km), radius: Number(r.travel_radius_km) } : null,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -316,13 +316,14 @@ export async function getBookingStudioAddress(bookingId: string): Promise<string
 }
 
 // ---------------- reservas ----------------
-const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, horario_sugerido, location, address_text, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, professionals(id, display_name, whatsapp, pix_key, pix_name, neighborhoods(name)), profiles(full_name, phone)";
+// sem address_text: o endereço da casa vem por endereco_reserva() (a profissional só recebe depois do Pix)
+const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, horario_sugerido, location, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, bairro:neighborhoods(name), professionals(id, display_name, pix_key, pix_name, neighborhoods(name)), profiles(full_name)";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toBooking = (r: any): Booking => ({
   id: r.id, proId: r.professionals?.id, proName: r.professionals?.display_name ?? "Profissional removida", proNeighborhood: r.professionals?.neighborhoods?.name ?? "",
-  proWhatsapp: r.professionals?.whatsapp ?? null, pixKey: r.professionals?.pix_key ?? null, pixName: r.professionals?.pix_name ?? null,
-  clientName: r.profiles?.full_name ?? "", clientPhone: r.profiles?.phone ?? "",
-  serviceName: r.service_name, category: r.category_id, startsAt: r.starts_at, suggestedStartsAt: r.suggested_starts_at ?? null, fromSuggestion: !!r.horario_sugerido, location: r.location, addressText: r.address_text,
+  pixKey: r.professionals?.pix_key ?? null, pixName: r.professionals?.pix_name ?? null,
+  clientName: r.profiles?.full_name ?? "",
+  serviceName: r.service_name, category: r.category_id, startsAt: r.starts_at, suggestedStartsAt: r.suggested_starts_at ?? null, fromSuggestion: !!r.horario_sugerido, location: r.location, addressText: null, neighborhood: r.bairro?.name ?? null,
   servicePrice: Number(r.service_price), travelFee: Number(r.travel_fee), total: Number(r.total), status: r.status,
   details: r.details, notes: r.notes, cancelFee: Number(r.cancel_fee), rating: r.rating,
 });
@@ -336,9 +337,9 @@ export async function createBooking(nb: NewBooking): Promise<string> {
     const fee = f && !f.out ? f.v : 0;
     const id = uid();
     db.bookings.unshift({
-      id, proId: p.id, proName: p.name, proNeighborhood: p.neighborhood, proWhatsapp: p.whatsapp, pixKey: p.pixKey, pixName: p.pixName,
-      clientName: db.profile.name, clientPhone: db.profile.phone, serviceName: s.name, category: s.category, startsAt: nb.startsAt,
-      location: nb.location, addressText: addr ? `${addr.street}, ${addr.number} · ${addr.neighborhood}` : null,
+      id, proId: p.id, proName: p.name, proNeighborhood: p.neighborhood, pixKey: p.pixKey, pixName: p.pixName,
+      clientName: db.profile.name, serviceName: s.name, category: s.category, startsAt: nb.startsAt,
+      location: nb.location, addressText: addr ? `${addr.street}, ${addr.number} · ${addr.neighborhood}` : null, neighborhood: addr?.neighborhood ?? null,
       servicePrice: sp, travelFee: fee, total: sp + fee, status: s.priceFrom ? "aguardando_valor" : "aguardando_pagamento",
       details: nb.details, notes: nb.notes, cancelFee: 0, rating: null,
     });
@@ -373,6 +374,50 @@ export async function proBookings(proId: string): Promise<Booking[]> {
   return (data ?? []).map(toBooking);
 }
 
+// ---------------- chat da reserva ----------------
+// Abre quando a profissional confirma o Pix. O banco manda o endereço completo como primeira mensagem.
+const CHAT_KEY = "theguy-chat-v1";
+type DemoChat = Record<string, ChatMsg[]>;
+const loadChat = (): DemoChat => { try { return JSON.parse(localStorage.getItem(CHAT_KEY) || "{}"); } catch { return {}; } };
+function demoMsg(bookingId: string, m: Omit<ChatMsg, "id" | "at">) {
+  const c = loadChat(); (c[bookingId] ||= []).push({ ...m, id: uid(), at: new Date().toISOString() });
+  localStorage.setItem(CHAT_KEY, JSON.stringify(c));
+}
+function demoAbrirChat(b: Booking) {
+  if ((loadChat()[b.id] ?? []).some((m) => m.kind === "endereco")) return;
+  demoMsg(b.id, { sender: "sistema", kind: "aviso", body: "Pix confirmado. A partir de agora vocês conversam por aqui." });
+  if (b.location === "estudio") {
+    let a: { cep: string; street: string; number: string; complement: string } | null = null;
+    try { a = JSON.parse(localStorage.getItem(STUDIO_KEY) || "null"); } catch { a = null; }
+    demoMsg(b.id, { sender: "profissional", kind: "endereco", body: a ? `Endereço do estúdio: ${[a.street, a.number, a.complement].filter(Boolean).join(", ")} · ${b.proNeighborhood} · CEP ${a.cep}` : "O endereço do estúdio ainda não foi cadastrado. Peça aqui no chat." });
+  } else if (b.addressText) demoMsg(b.id, { sender: "cliente", kind: "endereco", body: "Meu endereço: " + b.addressText });
+}
+/** O chat fica aberto para escrever só com a reserva confirmada (Pix recebido). */
+export const chatAberto = (b: Booking) => b.status === "confirmada";
+export const temChat = (b: Booking) => ["confirmada", "concluida", "nao_compareceu", "cancelada_cliente", "cancelada_profissional"].includes(b.status);
+export async function getMessages(bookingId: string): Promise<ChatMsg[]> {
+  if (DEMO) return loadChat()[bookingId] ?? [];
+  const { data, error } = await sb().from("booking_messages").select("id, sender, kind, body, created_at").eq("booking_id", bookingId).order("created_at");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => ({ id: r.id, sender: r.sender, kind: r.kind, body: r.body, at: r.created_at }));
+}
+export async function sendMessage(bookingId: string, texto: string, quem: "cliente" | "profissional") {
+  const t = texto.trim();
+  if (!t) throw new Error("Escreva uma mensagem");
+  if (t.length > 1000) throw new Error("Mensagem muito longa (máximo 1000 letras)");
+  if (DEMO) { demoMsg(bookingId, { sender: quem, kind: "texto", body: t }); return; }
+  const { error } = await sb().rpc("enviar_mensagem", { p_booking: bookingId, p_texto: t });
+  if (error) throw new Error(error.message);
+}
+/** Endereço da casa (atendimento em casa): a cliente sempre vê o dela; a profissional só depois do Pix confirmado. */
+export async function getBookingAddress(b: Booking): Promise<string | null> {
+  if (b.location !== "casa") return null;
+  if (DEMO) return b.addressText;
+  const { data, error } = await sb().rpc("endereco_reserva", { p_booking: b.id });
+  if (error) return null;
+  return (data as string | null) ?? null;
+}
+
 export type Acao = "informar_pagamento" | "confirmar_pagamento" | "confirmar_valor" | "aceitar_valor" | "recusar_valor" | "cancelar" | "recusar" | "concluir" | "nao_compareceu" | "avaliar";
 /** Muda o estado de uma reserva. No banco, a função acao_reserva confere se a pessoa pode. */
 export async function bookingAction(id: string, acao: Acao, valor?: number, quem: "cliente" | "profissional" = "cliente") {
@@ -382,7 +427,7 @@ export async function bookingAction(id: string, acao: Acao, valor?: number, quem
     const paid = ["pagamento_informado", "confirmada"].includes(b.status);
     const set: Partial<Record<Acao, () => void>> = {
       informar_pagamento: () => { b.status = "pagamento_informado"; },
-      confirmar_pagamento: () => { b.status = "confirmada"; },
+      confirmar_pagamento: () => { b.status = "confirmada"; demoAbrirChat(b); },
       confirmar_valor: () => { const v = valor!; b.status = v > b.servicePrice ? "aguardando_aceite" : "aguardando_pagamento"; b.servicePrice = v; b.total = v + b.travelFee; },
       aceitar_valor: () => { b.status = "aguardando_pagamento"; },
       recusar_valor: () => { b.status = "cancelada_cliente"; },

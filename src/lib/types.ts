@@ -70,11 +70,9 @@ export type Booking = {
   proId: string;
   proName: string;
   proNeighborhood: string;
-  proWhatsapp: string | null;
   pixKey: string | null;
   pixName: string | null;
   clientName: string;
-  clientPhone: string;
   serviceName: string;
   category: CategoryId;
   startsAt: string; // ISO
@@ -83,7 +81,10 @@ export type Booking = {
   /** O horário veio de sugestão da profissional aceita pela cliente: cancelamento grátis até 4h antes. */
   fromSuggestion?: boolean;
   location: "estudio" | "casa";
+  /** Endereço completo da casa (atendimento em casa). A profissional só recebe depois do Pix confirmado, pelo chat. */
   addressText: string | null;
+  /** Bairro da casa da cliente (atendimento em casa): aparece antes do Pix, com a distância. */
+  neighborhood: string | null;
   servicePrice: number;
   travelFee: number;
   total: number;
@@ -104,3 +105,6 @@ export type NewBooking = {
   details: string;
   notes: string;
 };
+
+/** Mensagem do chat de uma reserva (abre quando o Pix é confirmado). */
+export type ChatMsg = { id: string; sender: "cliente" | "profissional" | "sistema"; kind: "texto" | "endereco" | "aviso"; body: string; at: string };

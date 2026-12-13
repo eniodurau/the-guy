@@ -3,11 +3,12 @@ import QRCode from "qrcode";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import Chat from "@/components/Chat";
 import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
-import { answerSuggestion, bookingAction, getBooking, getBookingStudioAddress } from "@/lib/api";
+import { answerSuggestion, bookingAction, getBooking, getBookingAddress, temChat } from "@/lib/api";
 import { OK } from "@/lib/icons";
-import { brl, cancelFee, dayName, pixPayload, waLink } from "@/lib/rules";
+import { brl, cancelFee, dayName, distKm, pixPayload } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 import { STATUS } from "@/lib/status";
 import type { Booking } from "@/lib/types";
@@ -16,14 +17,14 @@ const quando = (b: Booking, iso = b.startsAt) => { const d = new Date(iso); retu
 
 export default function Reserva() {
   const { id } = useParams<{ id: string }>();
-  const { toast } = useApp();
+  const { toast, addr } = useApp();
   const [b, setB] = useState<Booking | null | undefined>(undefined);
   const [qr, setQr] = useState<string | null>(null);
   const [conf, setConf] = useState(false);
-  const [estudio, setEstudio] = useState<string | null>(null);
+  const [casa, setCasa] = useState<string | null>(null);
   const load = useCallback(() => getBooking(id).then(setB).catch(() => setB(null)), [id]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { if (b?.status === "confirmada" && b.location === "estudio") getBookingStudioAddress(b.id).then(setEstudio); else setEstudio(null); }, [b?.id, b?.status, b?.location]);
+  useEffect(() => { if (b?.location === "casa") getBookingAddress(b).then(setCasa); else setCasa(null); }, [b?.id, b?.location]); // eslint-disable-line react-hooks/exhaustive-deps
   const pix = b?.pixKey ? pixPayload(b.pixKey, b.pixName || b.proName, b.total, "TG" + b.id.replace(/-/g, "").slice(0, 20)) : null;
   useEffect(() => { if (pix) QRCode.toDataURL(pix, { margin: 1, width: 440 }).then(setQr); }, [pix]);
 
@@ -37,7 +38,13 @@ export default function Reserva() {
     try { await answerSuggestion(b.id, aceitar); toast(aceitar ? "Horário trocado" : "Mantido o horário de antes"); load(); } catch (e) { toast((e as Error).message); }
   };
   const copy = async () => { await navigator.clipboard.writeText(pix!); toast("Código Pix copiado"); };
-  const resumo = `Oi, ${b.proName}! Reservei pelo The Guy: ${b.serviceName}, ${quando(b)}, ${b.location === "casa" ? "na minha casa (" + b.addressText + ")" : "no estúdio"}. Total ${brl(b.total)}.`;
+  const copyKey = async () => { await navigator.clipboard.writeText(b.pixKey!); toast("Chave Pix copiada"); };
+  const pagar = async () => {
+    try { await bookingAction(b.id, "informar_pagamento"); toast("Avisamos " + b.proName.split(" ")[0]); load(); } catch (e) { toast((e as Error).message); }
+  };
+  // bairro do estúdio e distância até o endereço escolhido pela cliente (o endereço completo chega no chat depois do Pix)
+  const km = addr ? distKm(b.proNeighborhood, addr.neighborhood) : null;
+  const ondeEstudio = `No estúdio, ${b.proNeighborhood}` + (km ? ` · cerca de ${String(km).replace(".", ",")} km de você` : "");
   const multa = cancelFee(b.startsAt, b.servicePrice, b.fromSuggestion);
   const paid = ["pagamento_informado", "confirmada"].includes(b.status);
   const ativa = ["aguardando_valor", "aguardando_aceite", "aguardando_pagamento", "pagamento_informado", "confirmada"].includes(b.status);
@@ -49,8 +56,8 @@ export default function Reserva() {
           {b.status === "confirmada" && <Icon svg={OK} />}
           <span className={"status" + (b.status === "confirmada" ? "" : " soft")}>{STATUS[b.status]}</span>
           <h2>{b.serviceName} com {b.proName}</h2>
-          <p style={{ margin: 0 }}>{quando(b)}<br />{b.location === "casa" ? `Na sua casa: ${b.addressText}` : estudio ? `No estúdio: ${estudio}` : `No estúdio, ${b.proNeighborhood}`}</p>
-          {b.location === "estudio" && !estudio && ativa && <p className="meta" style={{ margin: 0 }}>O endereço completo aparece aqui quando a reserva for confirmada.</p>}
+          <p style={{ margin: 0 }}>{quando(b)}<br />{b.location === "casa" ? `Na sua casa: ${casa ?? b.neighborhood ?? ""}` : ondeEstudio}</p>
+          {b.location === "estudio" && ativa && b.status !== "confirmada" && <p className="meta" style={{ margin: 0 }}>O endereço completo do estúdio chega no chat quando {b.proName.split(" ")[0]} confirmar o Pix.</p>}
           {b.details && <p className="meta" style={{ margin: 0 }}>{b.details}</p>}
         </div>
         <div className="card">
@@ -81,18 +88,23 @@ export default function Reserva() {
             <b>Pague {brl(b.total)} por Pix para {b.pixName || b.proName}</b>
             {pix ? (
               <>
+                <div className="pix-chave">
+                  <small>Chave Pix de {b.pixName || b.proName}</small>
+                  <b>{b.pixKey}</b>
+                  <button className="chip" onClick={copyKey}>Copiar chave</button>
+                </div>
                 {qr && <img src={qr} alt="QR Code do Pix" />}
                 <div className="code">{pix}</div>
                 <button className="btn full" onClick={copy}>Copiar Pix copia e cola</button>
-                <p className="meta" style={{ margin: 0, textAlign: "center" }}>Chave: {b.pixKey}. O dinheiro vai direto para a profissional.</p>
-                <button className="btn ghost full" onClick={() => act("informar_pagamento", "Avisamos a profissional")}>Já paguei</button>
+                <p className="meta" style={{ margin: 0, textAlign: "center" }}>O dinheiro vai direto para a profissional. Depois de pagar, toque em “Já paguei”.</p>
+                <button className="btn ghost full" onClick={pagar}>Já paguei</button>
               </>
-            ) : <p className="meta">A profissional ainda não cadastrou a chave Pix. Combine pelo WhatsApp.</p>}
+            ) : <p className="meta">{b.proName.split(" ")[0]} ainda não cadastrou a chave Pix. Tente de novo mais tarde ou fale com o suporte.</p>}
           </div>
         )}
-        {b.status === "pagamento_informado" && <p className="warn">Você avisou que pagou. Assim que {b.proName} confirmar que recebeu, o horário fica confirmado.</p>}
+        {b.status === "pagamento_informado" && <p className="warn">Pagamento enviado. Assim que {b.proName.split(" ")[0]} confirmar que recebeu o Pix, a reserva passa a aparecer na aba <b>Confirmados</b> em Meus serviços, e o chat abre aqui com o endereço completo.</p>}
 
-        <a className="btn ghost" href={waLink(b.proWhatsapp, resumo)} target="_blank" rel="noreferrer">Mandar mensagem no WhatsApp</a>
+        {temChat(b) && <Chat b={b} quem="cliente" />}
 
         {ativa && (!conf ? <button className="link" onClick={() => setConf(true)}>Cancelar horário</button> : (
           <div className="card">

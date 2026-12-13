@@ -1,15 +1,16 @@
 "use client";
-// Painel da profissional: reservas (valor da coloração, Pix, WhatsApp), perfil e serviços com fotos.
+// Painel da profissional: reservas (valor da coloração, Pix, chat com a cliente), perfil e serviços com fotos.
 // Folgas e taxa de deslocamento: por enquanto a equipe ajusta pelo Supabase (próxima etapa).
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Chat from "@/components/Chat";
 import NeedLogin from "@/components/NeedLogin";
 import Horarios from "@/components/painel/Horarios";
 import MeuPerfil from "@/components/painel/MeuPerfil";
 import ServicosFotos from "@/components/painel/ServicosFotos";
 import Screen from "@/components/Screen";
-import { ACTIVE, bookingAction, commissionOf, podeSugerir, proBookings, suggestTime, type Acao } from "@/lib/api";
-import { brl, waLink } from "@/lib/rules";
+import { ACTIVE, bookingAction, commissionOf, podeSugerir, proBookings, suggestTime, temChat, type Acao } from "@/lib/api";
+import { brl, distKm } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 import { STATUS } from "@/lib/status";
 import type { Booking } from "@/lib/types";
@@ -28,6 +29,7 @@ function Painel() {
   const [tab, setTab] = useState<"pend" | "prox" | "hist">("pend");
   const [valor, setValor] = useState<Record<string, string>>({});
   const [sug, setSug] = useState<Record<string, string>>({}); // reserva → novo horário (datetime-local)
+  const [chat, setChat] = useState<string | null>(null); // reserva com o chat aberto
   const load = () => me?.proId && proBookings(me.proId).then(setList).catch(() => setList([]));
   useEffect(() => { load(); }, [me?.proId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -49,11 +51,18 @@ function Painel() {
   };
   const whenIso = (iso: string) => new Date(iso).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const when = (b: Booking) => new Date(b.startsAt).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  // antes do Pix a profissional vê só o bairro e a distância; o endereço completo chega pelo chat
+  const meuBairro = (list ?? [])[0]?.proNeighborhood ?? "";
+  const casaInfo = (b: Booking) => {
+    const km = b.neighborhood && meuBairro ? distKm(meuBairro, b.neighborhood) : null;
+    const onde = (b.neighborhood ?? "Bairro não informado") + (km ? ` · cerca de ${String(km).replace(".", ",")} km de você` : "");
+    return onde + (temChat(b) ? " · endereço completo no chat" : " · endereço completo depois do Pix");
+  };
   const devido = hist.filter((b) => b.status === "concluida").reduce((t, b) => t + commissionOf(b.servicePrice), 0);
 
   const abas = (
-    <div className="tabs">
-      {ABAS.map(([id, nome]) => <button key={id} className="chip" aria-pressed={aba === id} onClick={() => router.replace(id === "reservas" ? "/painel" : `/painel?aba=${id}`)}>{nome}</button>)}
+    <div className="tabs main-tabs" role="tablist">
+      {ABAS.map(([id, nome]) => <button key={id} className="main-tab" role="tab" aria-selected={aba === id} onClick={() => router.replace(id === "reservas" ? "/painel" : `/painel?aba=${id}`)}>{nome}</button>)}
     </div>
   );
   if (me?.proId && aba !== "reservas") return (
@@ -69,7 +78,7 @@ function Painel() {
     <Screen kind="back" title="Painel da profissional" back="/perfil">
       {abas}
       <div className="pad sect">
-        <div className="row">
+        <div className="row sub-tabs">
           <button className="chip" aria-pressed={tab === "pend"} onClick={() => setTab("pend")}>Pendentes{pend.length ? ` (${pend.length})` : ""}</button>
           <button className="chip" aria-pressed={tab === "prox"} onClick={() => setTab("prox")}>Confirmadas</button>
           <button className="chip" aria-pressed={tab === "hist"} onClick={() => setTab("hist")}>Histórico</button>
@@ -81,7 +90,8 @@ function Painel() {
           {show.map((b) => (
             <article key={b.id} className="card">
               <div className="row" style={{ justifyContent: "space-between" }}><b>{b.serviceName}</b><b>{brl(b.total)}</b></div>
-              <div className="meta">{when(b)} · {b.clientName || "Cliente"} · {b.location === "casa" ? "Em casa: " + (b.addressText ?? "endereço removido") : "No estúdio"}</div>
+              <div className="meta">{when(b)} · {b.clientName || "Cliente"} · {b.location === "casa" ? "Em casa" : "No estúdio"}</div>
+              {b.location === "casa" && <div className="meta">{casaInfo(b)}</div>}
               {b.details && <div className="meta">{b.details}</div>}
               {b.notes && <div className="meta">Obs.: {b.notes}</div>}
               <div><span className={"status" + (b.status === "confirmada" ? "" : " soft")}>{STATUS[b.status]}</span></div>
@@ -108,10 +118,10 @@ function Painel() {
               {ACTIVE.includes(b.status) && (
                 <div className="row">
                   {podeSugerir(b) && sug[b.id] == null && <button className="chip" onClick={() => setSug({ ...sug, [b.id]: local(new Date(b.startsAt)) })}>Sugerir outro horário</button>}
-                  <a className="chip" href={waLink(b.clientPhone, `Oi, ${b.clientName.split(" ")[0] || ""}! Aqui é do The Guy, sobre seu horário de ${b.serviceName} em ${when(b)}.`)} target="_blank" rel="noreferrer">WhatsApp da cliente</a>
                   <button className="chip" onClick={() => act(b, b.status === "confirmada" ? "cancelar" : "recusar")}>{b.status === "confirmada" ? "Cancelar" : "Recusar"}</button>
                 </div>
               )}
+              {temChat(b) && (chat === b.id ? <Chat b={b} quem="profissional" /> : <button className="btn ghost" onClick={() => setChat(b.id)}>Abrir conversa com {b.clientName.split(" ")[0] || "a cliente"}</button>)}
             </article>
           ))}
         </div>
