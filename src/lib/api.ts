@@ -117,12 +117,12 @@ async function fetchPros(): Promise<Pro[]> {
   if (error) throw error;
   return (data ?? []).map(toPro);
 }
-const PRO_SEL = "id, display_name, bio, photo_url, instagram, pix_key, pix_name, verified, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count, neighborhoods(name), services(id, category_id, name, description, photos, price, price_from, duration_min, at_home, active), working_hours(weekday, start_time, end_time, blocked_slots)";
+const PRO_SEL = "id, display_name, bio, photo_url, instagram, verified, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count, neighborhoods(name), services(id, category_id, name, description, photos, price, price_from, duration_min, at_home, active), working_hours(weekday, start_time, end_time, blocked_slots)";
 const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toPro = (r: any): Pro => ({
   id: r.id, name: r.display_name, neighborhood: r.neighborhoods?.name ?? "", rating: Number(r.rating_avg), ratingCount: r.rating_count,
-  verified: r.verified, whatsapp: null, pixKey: r.pix_key, pixName: r.pix_name,
+  verified: r.verified, whatsapp: null, pixKey: null, pixName: null, // a chave vem por meu_pix() / pix_da_reserva()
   photo: r.photo_url ?? null, bio: r.bio ?? "", instagram: r.instagram ?? "",
   home: r.home_service ? { base: Number(r.travel_base), perKm: Number(r.travel_per_km), radius: Number(r.travel_radius_km) } : null,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -144,9 +144,24 @@ function demoMine(): Pro {
 /** O perfil da própria profissional, com todos os serviços (inclusive os que ainda não aparecem). */
 export async function getMyPro(proId: string): Promise<Pro> {
   if (DEMO) return demoMine();
-  const { data, error } = await sb().from("professionals").select(PRO_SEL).eq("id", proId).single();
+  const [{ data, error }, pix] = await Promise.all([
+    sb().from("professionals").select(PRO_SEL).eq("id", proId).single(),
+    sb().rpc("meu_pix"),
+  ]);
   if (error) throw error;
-  return toPro(data);
+  if (pix.error) throw new Error("Não foi possível ler sua chave Pix. Tente de novo.");
+  const k = (pix.data as { pix_key: string | null; pix_name: string | null }[] | null)?.[0];
+  return { ...toPro(data), pixKey: k?.pix_key ?? null, pixName: k?.pix_name ?? null };
+}
+/** Chave Pix onde a profissional recebe (já conferida com pixNormalizar). Nome = titular da conta. */
+export async function saveMyPix(proId: string, chave: string | null, nome: string | null) {
+  if (DEMO) {
+    localStorage.setItem(MINE_KEY, JSON.stringify({ ...demoMine(), pixKey: chave, pixName: nome }));
+    return refreshPros();
+  }
+  const { data, error } = await sb().from("professionals").update({ pix_key: chave, pix_name: nome }).eq("id", proId).select("id");
+  if (error) throw new Error(error.message.includes("pix_key_formato") ? "Chave Pix em formato inválido" : error.message);
+  if (!data?.length) throw new Error("Não foi possível salvar a chave Pix");
 }
 export type ProEdit = Pick<Pro, "name" | "neighborhood" | "bio" | "photo" | "instagram"> & { homeService: boolean };
 export async function saveMyPro(proId: string, e: ProEdit) {
@@ -317,11 +332,11 @@ export async function getBookingStudioAddress(bookingId: string): Promise<string
 
 // ---------------- reservas ----------------
 // sem address_text: o endereço da casa vem por endereco_reserva() (a profissional só recebe depois do Pix)
-const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, horario_sugerido, location, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, grupo, bairro:neighborhoods(name), professionals(id, display_name, pix_key, pix_name, neighborhoods(name)), profiles(full_name)";
+const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, horario_sugerido, location, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, grupo, bairro:neighborhoods(name), professionals(id, display_name, neighborhoods(name)), profiles(full_name)";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toBooking = (r: any): Booking => ({
   id: r.id, proId: r.professionals?.id, proName: r.professionals?.display_name ?? "Profissional removida", proNeighborhood: r.professionals?.neighborhoods?.name ?? "",
-  pixKey: r.professionals?.pix_key ?? null, pixName: r.professionals?.pix_name ?? null,
+  pixKey: null, pixName: null, // por getBookingPix()
   clientName: r.profiles?.full_name ?? "",
   serviceName: r.service_name, category: r.category_id, startsAt: r.starts_at, suggestedStartsAt: r.suggested_starts_at ?? null, fromSuggestion: !!r.horario_sugerido, location: r.location, addressText: null, neighborhood: r.bairro?.name ?? null,
   servicePrice: Number(r.service_price), travelFee: Number(r.travel_fee), total: Number(r.total), status: r.status,
@@ -435,6 +450,14 @@ export async function sendMessage(bookingId: string, texto: string, quem: "clien
   if (DEMO) { demoMsg(bookingId, { sender: quem, kind: "texto", body: t }); return; }
   const { error } = await sb().rpc("enviar_mensagem", { p_booking: bookingId, p_texto: t });
   if (error) throw new Error(error.message);
+}
+/** Chave Pix da profissional para pagar esta reserva (só a cliente dela, enquanto o Pix está pendente). */
+export async function getBookingPix(b: Booking): Promise<{ key: string; name: string | null } | null> {
+  if (DEMO) return b.pixKey ? { key: b.pixKey, name: b.pixName } : null;
+  const { data, error } = await sb().rpc("pix_da_reserva", { p_booking: b.id });
+  const k = (data as { pix_key: string | null; pix_name: string | null }[] | null)?.[0];
+  if (error || !k?.pix_key) return null;
+  return { key: k.pix_key, name: k.pix_name };
 }
 /** Endereço da casa (atendimento em casa): a cliente sempre vê o dela; a profissional só depois do Pix confirmado. */
 export async function getBookingAddress(b: Booking): Promise<string | null> {

@@ -6,9 +6,9 @@ import { useCallback, useEffect, useState } from "react";
 import Chat from "@/components/Chat";
 import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
-import { answerSuggestion, bookingAction, getBooking, getBookingAddress, groupBookings, temChat } from "@/lib/api";
+import { answerSuggestion, bookingAction, getBooking, getBookingAddress, getBookingPix, groupBookings, temChat } from "@/lib/api";
 import { OK } from "@/lib/icons";
-import { brl, cancelFee, dayName, distKm, pixPayload } from "@/lib/rules";
+import { brl, cancelFee, dayName, distKm, pixMostrar, pixPayload } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 import { STATUS } from "@/lib/status";
 import type { Booking } from "@/lib/types";
@@ -23,18 +23,21 @@ export default function Reserva() {
   const [conf, setConf] = useState(false);
   const [casa, setCasa] = useState<string | null>(null);
   const [grupo, setGrupo] = useState<Booking[]>([]);
+  const [chave, setChave] = useState<{ key: string; name: string | null } | null | undefined>(undefined);
   const load = useCallback(() => getBooking(id).then((x) => {
     setB(x);
     if (x?.grupo) groupBookings(x.grupo).then(setGrupo).catch(() => setGrupo([])); else setGrupo([]);
   }).catch(() => setB(null)), [id]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (b?.location === "casa") getBookingAddress(b).then(setCasa); else setCasa(null); }, [b?.id, b?.location]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a chave Pix só vem do banco enquanto a reserva espera o pagamento
+  useEffect(() => { if (b?.status === "aguardando_pagamento") { setChave(undefined); getBookingPix(b).then(setChave); } else setChave(null); }, [b?.id, b?.status]); // eslint-disable-line react-hooks/exhaustive-deps
   // vários serviços feitos juntos: os que estão esperando o Pix são pagos de uma vez só
   const aPagar = grupo.filter((x) => x.status === "aguardando_pagamento");
   const juntos = b?.status === "aguardando_pagamento" && aPagar.length > 1;
   const valorPix = juntos ? aPagar.reduce((t, x) => t + x.total, 0) : b?.total ?? 0;
   const txid = "TG" + ((juntos ? b?.grupo : b?.id) ?? "").replace(/-/g, "").slice(0, 20);
-  const pix = b?.pixKey ? pixPayload(b.pixKey, b.pixName || b.proName, valorPix, txid) : null;
+  const pix = chave ? pixPayload(chave.key, chave.name || b?.proName || "", valorPix, txid) : null;
   useEffect(() => { if (pix) QRCode.toDataURL(pix, { margin: 1, width: 440 }).then(setQr); }, [pix]);
 
   if (b === undefined) return <Screen kind="back" title="Reserva"><p className="loading">Carregando…</p></Screen>;
@@ -47,7 +50,7 @@ export default function Reserva() {
     try { await answerSuggestion(b.id, aceitar); toast(aceitar ? "Horário trocado" : "Mantido o horário de antes"); load(); } catch (e) { toast((e as Error).message); }
   };
   const copy = async () => { await navigator.clipboard.writeText(pix!); toast("Código Pix copiado"); };
-  const copyKey = async () => { await navigator.clipboard.writeText(b.pixKey!); toast("Chave Pix copiada"); };
+  const copyKey = async () => { await navigator.clipboard.writeText(chave!.key); toast("Chave Pix copiada"); };
   const pagar = async () => {
     try {
       for (const x of juntos ? aPagar : [b]) await bookingAction(x.id, "informar_pagamento");
@@ -109,12 +112,12 @@ export default function Reserva() {
         )}
         {b.status === "aguardando_pagamento" && (
           <div className="card pix">
-            <b>Pague {brl(valorPix)} por Pix para {b.pixName || b.proName}{juntos ? ` (os ${aPagar.length} serviços juntos)` : ""}</b>
+            <b>Pague {brl(valorPix)} por Pix para {chave?.name || b.proName}{juntos ? ` (os ${aPagar.length} serviços juntos)` : ""}</b>
             {pix ? (
               <>
                 <div className="pix-chave">
-                  <small>Chave Pix de {b.pixName || b.proName}</small>
-                  <b>{b.pixKey}</b>
+                  <small>Chave Pix de {chave?.name || b.proName}</small>
+                  <b>{pixMostrar(chave!.key)}</b>
                   <button className="chip" onClick={copyKey}>Copiar chave</button>
                 </div>
                 {qr && <img src={qr} alt="QR Code do Pix" />}
@@ -123,7 +126,7 @@ export default function Reserva() {
                 <p className="meta" style={{ margin: 0, textAlign: "center" }}>O dinheiro vai direto para a profissional. Depois de pagar, toque em “Já paguei”.</p>
                 <button className="btn ghost full" onClick={pagar}>Já paguei</button>
               </>
-            ) : <p className="meta">{b.proName.split(" ")[0]} ainda não cadastrou a chave Pix. Tente de novo mais tarde ou fale com o suporte.</p>}
+            ) : chave === undefined ? <p className="loading">Carregando a chave Pix…</p> : <p className="meta">{b.proName.split(" ")[0]} ainda não cadastrou a chave Pix. Tente de novo mais tarde ou fale com o suporte.</p>}
           </div>
         )}
         {b.status === "pagamento_informado" && <p className="warn">Pagamento enviado. Assim que {b.proName.split(" ")[0]} confirmar que recebeu o Pix, a reserva passa a aparecer na aba <b>Confirmados</b> em Meus serviços, e o chat abre aqui com o endereço completo.</p>}

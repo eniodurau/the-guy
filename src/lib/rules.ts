@@ -121,6 +121,55 @@ export function pixPayload(key: string, name: string, amount: number, txid: stri
   return p + crc16(p);
 }
 
+// ---------- chave Pix da profissional ----------
+export function cpfValido(v: string) {
+  const d = v.replace(/\D/g, "");
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const dig = (n: number) => { let s = 0; for (let i = 0; i < n; i++) s += +d[i] * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+  return dig(9) === +d[9] && dig(10) === +d[10];
+}
+export function cnpjValido(v: string) {
+  const d = v.replace(/\D/g, "");
+  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+  const dig = (n: number) => { let s = 0, w = n - 7; for (let i = 0; i < n; i++) { s += +d[i] * w--; if (w < 2) w = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return dig(12) === +d[12] && dig(13) === +d[13];
+}
+export type PixTipo = "cpf" | "cnpj" | "celular" | "email" | "aleatoria";
+export const PIX_TIPOS: [PixTipo, string][] = [["cpf", "CPF"], ["cnpj", "CNPJ"], ["celular", "Celular"], ["email", "E-mail"], ["aleatoria", "Chave aleatória"]];
+/** Descobre o tipo de uma chave já guardada (para abrir o formulário certo). */
+export function pixTipo(k: string): PixTipo {
+  if (k.includes("@")) return "email";
+  if (k.startsWith("+55")) return "celular";
+  if (/^\d{14}$/.test(k)) return "cnpj";
+  if (/^\d{11}$/.test(k)) return "cpf";
+  return "aleatoria";
+}
+/** Confere e deixa a chave no formato que o Banco Central usa. Devolve a chave pronta ou uma mensagem de erro. */
+export function pixNormalizar(tipo: PixTipo, v: string): { ok: true; chave: string } | { ok: false; erro: string } {
+  const t = v.trim(), d = t.replace(/\D/g, "");
+  if (!t) return { ok: false, erro: "Coloque a chave Pix" };
+  if (tipo === "cpf") return cpfValido(d) ? { ok: true, chave: d } : { ok: false, erro: "CPF inválido" };
+  if (tipo === "cnpj") return cnpjValido(d) ? { ok: true, chave: d } : { ok: false, erro: "CNPJ inválido" };
+  if (tipo === "celular") {
+    const n = d.length === 13 && d.startsWith("55") ? d.slice(2) : d;
+    return /^\d{2}9\d{8}$/.test(n) ? { ok: true, chave: "+55" + n } : { ok: false, erro: "Celular inválido: use DDD + número, ex. (41) 99999-9999" };
+  }
+  if (tipo === "email") {
+    const e = t.toLowerCase();
+    return e.length <= 77 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? { ok: true, chave: e } : { ok: false, erro: "E-mail inválido" };
+  }
+  const a = t.toLowerCase();
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(a) ? { ok: true, chave: a } : { ok: false, erro: "Chave aleatória inválida: copie do app do banco (32 letras e números com tracinhos)" };
+}
+/** Como a chave aparece na tela (com máscara). */
+export function pixMostrar(k: string) {
+  const t = pixTipo(k);
+  if (t === "cpf") return k.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+  if (t === "cnpj") return k.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+  if (t === "celular") return k.replace(/^\+55(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3");
+  return k;
+}
+
 // ---------- WhatsApp (link pronto, sem API paga) ----------
 export function waLink(phone: string | null | undefined, text: string) {
   const d = (phone || "").replace(/\D/g, "");
