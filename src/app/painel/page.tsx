@@ -32,6 +32,16 @@ function Painel() {
   const [chat, setChat] = useState<string | null>(null); // reserva com o chat aberto
   const load = () => me?.proId && proBookings(me.proId).then(setList).catch(() => setList([]));
   useEffect(() => { load(); }, [me?.proId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // vindo do balão de mensagens da tela inicial: abre a conversa dessa reserva
+  const chatQs = qs.get("chat");
+  useEffect(() => {
+    const b = chatQs && list?.find((x) => x.id === chatQs);
+    if (!b) return;
+    router.replace("/painel"); // uma vez só: não reabre a cada atualização da lista
+    setChat(b.id);
+    setTab(b.status === "confirmada" ? "prox" : ACTIVE.includes(b.status) ? "pend" : "hist");
+    setTimeout(() => document.getElementById(`r-${b.id}`)?.scrollIntoView({ block: "start" }), 50);
+  }, [chatQs, list]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (meReady && !me) return <Screen kind="back" title="Painel" back="/perfil"><NeedLogin what="seu painel" /></Screen>;
   if (me && !me.proId) return <Screen kind="back" title="Painel" back="/perfil"><p className="empty">Esta conta ainda não está ligada a um perfil de profissional. Fale com a equipe do The Guy.</p></Screen>;
@@ -97,7 +107,7 @@ function Painel() {
           {!list && <p className="loading">Carregando…</p>}
           {list && !show.length && <p className="empty">Nada por aqui.</p>}
           {show.map((b) => (
-            <article key={b.id} className="card">
+            <article key={b.id} id={`r-${b.id}`} className="card">
               <div className="row" style={{ justifyContent: "space-between" }}><b>{b.serviceName}</b><b>{brl(b.total)}</b></div>
               <div className="meta">{when(b)} · {b.clientName || "Cliente"} · {b.location === "casa" ? "Em casa" : "No estúdio"}</div>
               {b.location === "casa" && <div className="meta">{casaInfo(b)}</div>}
