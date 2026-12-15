@@ -67,14 +67,19 @@ export default function MeuPerfil({ proId, onPreview }: { proId: string; onPrevi
 
   return (
     <div className="sect">
-      <div className="card">
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-          <b>Seu perfil está {pct}% pronto</b>
-          <button className="btn sm ghost" onClick={onPreview}>Ver como a cliente vê</button>
+      {pct === 100 ? (
+        // perfil completo: sai a lista do que falta, fica só o atalho para a prévia
+        <button className="btn ghost full" onClick={onPreview}>Ver como a cliente vê</button>
+      ) : (
+        <div className="card">
+          <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+            <b>Seu perfil está {pct}% pronto</b>
+            <button className="btn sm ghost" onClick={onPreview}>Ver como a cliente vê</button>
+          </div>
+          <div className="prog"><i style={{ width: pct + "%" }} /></div>
+          <ul className="todo">{itens.map(([t, ok]) => <li key={t} className={ok ? "ok" : ""}>{t}</li>)}</ul>
         </div>
-        <div className="prog"><i style={{ width: pct + "%" }} /></div>
-        <ul className="todo">{itens.map(([t, ok]) => <li key={t} className={ok ? "ok" : ""}>{t}</li>)}</ul>
-      </div>
+      )}
       <div className="form">
         <p className="lbl" style={{ margin: 0 }}>Foto de perfil</p>
         <div className="avatar-edit">
