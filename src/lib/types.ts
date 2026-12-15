@@ -93,6 +93,8 @@ export type Booking = {
   notes: string;
   cancelFee: number;
   rating: number | null;
+  /** Reservas feitas juntas (vários serviços de uma vez com a mesma profissional) têm o mesmo grupo. */
+  grupo?: string | null;
 };
 
 export type NewBooking = {

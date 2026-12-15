@@ -57,7 +57,7 @@ export const dayName = (d: Date) => {
 };
 export const hhmm = (min: number) => String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0");
 
-export type Busy = { start: number; end: number; casa?: boolean }; // ms; casa = atendimento em casa (intervalo maior)
+export type Busy = { start: number; end: number; casa?: boolean; meu?: boolean }; // ms; casa = atendimento em casa (intervalo maior); meu = outro serviço desta mesma reserva
 /** Intervalo entre dois atendimentos da mesma profissional: 10 min no estúdio, 30 min se um deles for em casa (deslocamento). */
 export const INTERVALO_ESTUDIO = 10, INTERVALO_CASA = 30;
 export const intervalo = (a: boolean, b: boolean) => (a || b ? INTERVALO_CASA : INTERVALO_ESTUDIO);
@@ -73,7 +73,8 @@ export function freeSlots(p: Pro, day: Date, dur: number, busy: Busy[], casa = f
   const toMin = (ms: number) => Math.round((ms - d0) / 60000);
   // ocupado no dia: reservas/folgas (com intervalo) e horários bloqueados (sem intervalo)
   const occ = [
-    ...busy.map((b) => { const g = intervalo(casa, !!b.casa); return { a: toMin(b.start) - g, z: toMin(b.end) + g }; }),
+    // outro serviço da mesma reserva, no mesmo lugar, pode ficar colado (a profissional já está ali)
+    ...busy.map((b) => { const g = b.meu && !!b.casa === casa ? 0 : intervalo(casa, !!b.casa); return { a: toMin(b.start) - g, z: toMin(b.end) + g, exato: g === 0 }; }),
     ...(p.blocked?.[day.getDay()] ?? []).map((b) => ({ a: b, z: b + 30 })),
   ].filter((o) => o.z > h[0] && o.a < h[1]);
   const agora = toMin(Date.now() + 60 * 60000); // antecedência mínima de 1h
@@ -83,10 +84,16 @@ export function freeSlots(p: Pro, day: Date, dur: number, busy: Busy[], casa = f
   while (m + dur <= h[1]) {
     const c = occ.filter((o) => o.a < m + dur && o.z > m);
     if (!c.length) { out.push({ min: m, free: true }); m += dur + intervalo(casa, false); continue; }
-    m = teto10(Math.max(...c.map((o) => o.z)));
+    const z = Math.max(...c.map((o) => o.z));
+    m = c.some((o) => "exato" in o && o.exato && o.z === z) ? z : teto10(z); // colado no serviço anterior da mesma reserva
   }
   return out;
 }
+
+/** Vários serviços de uma vez: em casa, o serviço que começa quando outro termina não paga deslocamento de novo. */
+export const seguido = (x: { start: number; casa: boolean }, todos: { start: number; end: number; casa: boolean }[]) =>
+  x.casa && todos.some((o) => o.casa && o.end === x.start);
+export const MAX_SERVICOS = 4;
 
 export const hoursUntil = (iso: string) => (new Date(iso).getTime() - Date.now()) / 36e5;
 /** Multa de cancelamento da cliente: grátis com 24h ou mais (4h se o horário veio de sugestão aceita); depois, 30% do serviço. */
