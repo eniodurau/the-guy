@@ -1,8 +1,9 @@
 "use client";
-// Aba "Meu perfil" do painel: foto, nome, descrição, bairro, Instagram e atendimento em casa.
+// Aba "Meu perfil" do painel: foto, nome, descrição, bairro, Instagram, atendimento em casa e chave Pix.
 import { useEffect, useRef, useState } from "react";
 import { FOTOS_MIN, getMyPro, getStudioAddress, isPublished, lookupCep, saveMyPro, saveStudioAddress, uploadPhoto, type ProEdit, type StudioAddress } from "@/lib/api";
 import { BAIRROS } from "@/lib/catalog";
+import ChavePix from "./ChavePix";
 import { ini, bgUrl } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 import type { Pro } from "@/lib/types";
@@ -30,6 +31,7 @@ export default function MeuPerfil({ proId, onPreview }: { proId: string; onPrevi
     ["Foto de perfil", !!e.photo],
     ["Descrição com pelo menos 80 letras", e.bio.trim().length >= 80],
     ["Endereço do estúdio", temEnd],
+    ["Chave Pix para receber", !!pro.pixKey],
     [`Pelo menos 1 serviço com ${FOTOS_MIN} fotos`, pro.services.some((s) => isPublished(pro.id, s))],
     ["Horário de atendimento (aba Horários)", pro.hours.some(Boolean)],
     [`Todos os serviços com ${FOTOS_MIN} a 5 fotos`, pro.services.length > 0 && pro.services.every((s) => s.photos.length >= FOTOS_MIN)],
@@ -104,6 +106,7 @@ export default function MeuPerfil({ proId, onPreview }: { proId: string; onPrevi
             <label>Complemento<input value={end.complement} maxLength={60} placeholder="Sala, andar" onChange={(x) => setEnd({ ...end, complement: x.target.value })} /></label>
           </div>
         </div>
+        <ChavePix proId={proId} chave={pro.pixKey} nome={pro.pixName} sugestaoNome={pro.name} onSalvo={(k) => setPro({ ...pro, pixKey: k })} />
         <label className="tog"><input type="checkbox" checked={e.homeService} onChange={(x) => set({ homeService: x.target.checked })} />Também atendo na casa da cliente</label>
         <button className="btn full" disabled={busy} onClick={salvar}>{busy ? "Salvando…" : "Salvar perfil"}</button>
       </div>
