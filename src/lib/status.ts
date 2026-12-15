@@ -10,4 +10,6 @@ export const STATUS: Record<BookingStatus, string> = {
   cancelada_profissional: "Cancelado pela profissional",
   recusada: "Recusado pela profissional",
   nao_compareceu: "Não compareceu",
+  em_analise: "Reclamação em análise",
+  reembolsada: "Reembolsado",
 };

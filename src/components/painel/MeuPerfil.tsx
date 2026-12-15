@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FOTOS_MIN, getMyPro, getStudioAddress, isPublished, lookupCep, saveMyPro, saveStudioAddress, uploadPhoto, type ProEdit, type StudioAddress } from "@/lib/api";
 import { BAIRROS } from "@/lib/catalog";
+import AvaliacoesGoogle from "./AvaliacoesGoogle";
 import ChavePix from "./ChavePix";
 import { ini, bgUrl } from "@/lib/rules";
 import { useApp } from "@/lib/state";
@@ -112,6 +113,7 @@ export default function MeuPerfil({ proId, onPreview }: { proId: string; onPrevi
           </div>
         </div>
         <ChavePix proId={proId} chave={pro.pixKey} nome={pro.pixName} sugestaoNome={pro.name} onSalvo={(k) => setPro({ ...pro, pixKey: k })} />
+        <AvaliacoesGoogle nome={pro.name} />
         <label className="tog"><input type="checkbox" checked={e.homeService} onChange={(x) => set({ homeService: x.target.checked })} />Também atendo na casa da cliente</label>
         <button className="btn full" disabled={busy} onClick={salvar}>{busy ? "Salvando…" : "Salvar perfil"}</button>
       </div>

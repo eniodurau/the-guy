@@ -5,7 +5,7 @@ import { DEMO, sb } from "./supabase";
 import { DEMO_PROS } from "./demo-data";
 import { BAIRROS } from "./catalog";
 import { cancelFee, seguido, servicePrice, travelFee, COMISSAO } from "./rules";
-import type { Address, Booking, BookingStatus, ChatMsg, NewBooking, Pro, Profile, Service } from "./types";
+import type { Address, Booking, BookingStatus, ChatMsg, GoogleFicha, MeuGoogle, NewBooking, Pro, Profile, Review, Service } from "./types";
 import type { Busy } from "./rules";
 
 // ---------------- armazenamento local do modo demonstração ----------------
@@ -119,11 +119,12 @@ async function fetchPros(): Promise<Pro[]> {
   if (error) throw error;
   return (data ?? []).map(toPro);
 }
-const PRO_SEL = "id, display_name, bio, photo_url, instagram, verified, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count, neighborhoods(name), services(id, category_id, name, description, photos, price, price_from, duration_min, at_home, active), working_hours(weekday, start_time, end_time, blocked_slots)";
+const PRO_SEL = "id, display_name, bio, photo_url, instagram, verified, home_service, travel_base, travel_per_km, travel_radius_km, polish_colors, rating_avg, rating_count, google_count_publico, google_place_publico, neighborhoods(name), services(id, category_id, name, description, photos, price, price_from, duration_min, at_home, active), working_hours(weekday, start_time, end_time, blocked_slots)";
 const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toPro = (r: any): Pro => ({
   id: r.id, name: r.display_name, neighborhood: r.neighborhoods?.name ?? "", rating: Number(r.rating_avg), ratingCount: r.rating_count,
+  googleCount: r.google_count_publico ?? 0, googlePlaceId: r.google_place_publico ?? null,
   verified: r.verified, whatsapp: null, pixKey: null, pixName: null, // a chave vem por meu_pix() / pix_da_reserva()
   photo: r.photo_url ?? null, bio: r.bio ?? "", instagram: r.instagram ?? "",
   home: r.home_service ? { base: Number(r.travel_base), perKm: Number(r.travel_per_km), radius: Number(r.travel_radius_km) } : null,
@@ -334,7 +335,7 @@ export async function getBookingStudioAddress(bookingId: string): Promise<string
 
 // ---------------- reservas ----------------
 // sem address_text: o endereço da casa vem por endereco_reserva() (a profissional só recebe depois do Pix)
-const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, horario_sugerido, location, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, grupo, bairro:neighborhoods(name), professionals(id, display_name, neighborhoods(name)), profiles(full_name)";
+const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, horario_sugerido, location, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, review_comment, reclamacao, grupo, bairro:neighborhoods(name), professionals(id, display_name, neighborhoods(name)), profiles(full_name)";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toBooking = (r: any): Booking => ({
   id: r.id, proId: r.professionals?.id, proName: r.professionals?.display_name ?? "Profissional removida", proNeighborhood: r.professionals?.neighborhoods?.name ?? "",
@@ -342,7 +343,7 @@ const toBooking = (r: any): Booking => ({
   clientName: r.profiles?.full_name ?? "",
   serviceName: r.service_name, category: r.category_id, startsAt: r.starts_at, suggestedStartsAt: r.suggested_starts_at ?? null, fromSuggestion: !!r.horario_sugerido, location: r.location, addressText: null, neighborhood: r.bairro?.name ?? null,
   servicePrice: Number(r.service_price), travelFee: Number(r.travel_fee), total: Number(r.total), status: r.status,
-  details: r.details, notes: r.notes, cancelFee: Number(r.cancel_fee), rating: r.rating, grupo: r.grupo ?? null,
+  details: r.details, notes: r.notes, cancelFee: Number(r.cancel_fee), rating: r.rating, reviewComment: r.review_comment ?? null, reclamacao: !!r.reclamacao, grupo: r.grupo ?? null,
 });
 
 export async function createBooking(nb: NewBooking): Promise<string> {
@@ -438,7 +439,7 @@ function demoAbrirChat(b: Booking) {
 }
 /** O chat fica aberto para escrever só com a reserva confirmada (Pix recebido). */
 export const chatAberto = (b: Booking) => b.status === "confirmada";
-export const temChat = (b: Booking) => ["confirmada", "concluida", "nao_compareceu", "cancelada_cliente", "cancelada_profissional"].includes(b.status);
+export const temChat = (b: Booking) => ["confirmada", "concluida", "nao_compareceu", "cancelada_cliente", "cancelada_profissional", "em_analise", "reembolsada"].includes(b.status);
 export async function getMessages(bookingId: string): Promise<ChatMsg[]> {
   if (DEMO) return loadChat()[bookingId] ?? [];
   const { data, error } = await sb().from("booking_messages").select("id, sender, kind, body, created_at").eq("booking_id", bookingId).order("created_at");
@@ -532,7 +533,7 @@ export async function getBookingAddress(b: Booking): Promise<string | null> {
   return (data as string | null) ?? null;
 }
 
-export type Acao = "informar_pagamento" | "confirmar_pagamento" | "confirmar_valor" | "aceitar_valor" | "recusar_valor" | "cancelar" | "recusar" | "concluir" | "nao_compareceu" | "avaliar";
+export type Acao = "informar_pagamento" | "confirmar_pagamento" | "confirmar_valor" | "aceitar_valor" | "recusar_valor" | "cancelar" | "recusar" | "concluir" | "nao_compareceu";
 /** Muda o estado de uma reserva. No banco, a função acao_reserva confere se a pessoa pode. */
 export async function bookingAction(id: string, acao: Acao, valor?: number, quem: "cliente" | "profissional" = "cliente") {
   if (DEMO) {
@@ -552,13 +553,122 @@ export async function bookingAction(id: string, acao: Acao, valor?: number, quem
       recusar: () => { b.status = "recusada"; },
       concluir: () => { b.status = "concluida"; },
       nao_compareceu: () => { b.status = "nao_compareceu"; b.cancelFee = Math.round(b.servicePrice * 0.5) + b.travelFee; },
-      avaliar: () => { b.rating = valor ?? null; },
     };
     set[acao]?.(); save(db); return;
   }
   const { error } = await sb().rpc("acao_reserva", { p_booking: id, p_acao: acao, p_valor: valor ?? null });
   if (error) throw new Error(error.message);
 }
+
+// ---------------- avaliações ----------------
+/** A profissional só marca "Atendimento feito" se a cliente não confirmar em 48h. */
+export const CONFIRMA_H = 48;
+/** Já passou do horário e a cliente ainda não confirmou se o serviço foi feito do jeito certo. */
+export const faltaConfirmar = (b: Booking) => b.status === "confirmada" && new Date(b.startsAt).getTime() <= Date.now();
+/** Pode avaliar: confirmando o serviço agora, ou uma reserva marcada como feita pela profissional ainda sem nota. */
+export const podeAvaliar = (b: Booking) => faltaConfirmar(b) || (["concluida", "nao_compareceu"].includes(b.status) && b.rating == null && Date.now() - new Date(b.startsAt).getTime() < 7 * 864e5);
+/** A cliente confirma (ok) ou reclama (não ok) e dá a nota de 0 a 5, com comentário. */
+export async function avaliarServico(id: string, ok: boolean, nota: number, comentario: string) {
+  const c = comentario.trim();
+  if (!Number.isInteger(nota) || nota < 0 || nota > 5) throw new Error("Escolha de 0 a 5 estrelas");
+  if (!ok && c.length < 10) throw new Error("Conte o que aconteceu (pelo menos 10 letras)");
+  if (c.length > 600) throw new Error("Comentário muito longo (até 600 letras)");
+  if (DEMO) {
+    const db = load(), b = db.bookings.find((x) => x.id === id);
+    if (b) { b.status = ok ? "concluida" : "em_analise"; b.rating = nota; b.reviewComment = ok ? c || null : null; b.reclamacao = !ok; if (!ok) localStorage.setItem("theguy-reclamacao-" + id, c); save(db); }
+    return;
+  }
+  const { error } = await sb().rpc("avaliar_servico", { p_booking: id, p_ok: ok, p_nota: nota, p_comentario: c || null });
+  if (error) throw new Error(error.message);
+  refreshPros();
+}
+/** Comentários (elogios) que aparecem no perfil público. */
+export async function reviewsOf(proId: string): Promise<Review[]> {
+  if (DEMO || isExample(proId)) {
+    if (!DEMO) return [];
+    return load().bookings.filter((b) => b.proId === proId && b.rating != null && !b.reclamacao && b.reviewComment)
+      .map((b) => ({ nota: b.rating!, comentario: b.reviewComment!, cliente: b.clientName.split(" ")[0] || "Cliente", quando: b.startsAt, servico: b.serviceName }));
+  }
+  const { data, error } = await sb().rpc("avaliacoes_da_profissional", { p_pro: proId });
+  if (error) return [];
+  return (data ?? []).map((r: { nota: number; comentario: string; cliente: string; quando: string; servico: string }) => ({ ...r }));
+}
+
+// Google: a profissional liga a ficha dela no Google Maps; a equipe confere antes de valer.
+const G_KEY = "theguy-google-v1";
+const FICHAS_EXEMPLO: GoogleFicha[] = [
+  { placeId: "exemplo-1", nome: "Studio de Beleza (exemplo)", endereco: "R. Comendador Araújo, 100 - Batel, Curitiba - PR", nota: 4.8, total: 126 },
+  { placeId: "exemplo-2", nome: "Espaço Beleza Centro (exemplo)", endereco: "R. XV de Novembro, 500 - Centro, Curitiba - PR", nota: 4.6, total: 58 },
+];
+async function googleFn<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await sb().functions.invoke("avaliacoes-google", { body });
+  if (error) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const msg = await (error as any).context?.json?.().then((j: { erro?: string }) => j.erro).catch(() => null);
+    throw new Error(msg || "A ligação com o Google não respondeu. Tente mais tarde.");
+  }
+  return data as T;
+}
+type FichaFn = { place_id: string; nome: string; endereco: string; nota: number | null; total: number };
+const deFn = (f: FichaFn): GoogleFicha => ({ placeId: f.place_id, nome: f.nome, endereco: f.endereco, nota: f.nota, total: f.total });
+export async function meuGoogle(): Promise<MeuGoogle> {
+  if (DEMO) { try { return JSON.parse(localStorage.getItem(G_KEY) || "null"); } catch { return null; } }
+  const { data } = await sb().rpc("meu_google").maybeSingle<{ google_place_id: string | null; google_name: string; google_address: string; google_rating: number | null; google_count: number; google_status: "pendente" | "conferido" | "recusado"; google_updated_at: string | null }>();
+  if (!data?.google_place_id) return null;
+  return { placeId: data.google_place_id, nome: data.google_name, endereco: data.google_address, nota: data.google_rating == null ? null : Number(data.google_rating), total: data.google_count, status: data.google_status, atualizado: data.google_updated_at };
+}
+export async function buscarNoGoogle(q: string): Promise<GoogleFicha[]> {
+  if (q.trim().length < 3) throw new Error("Escreva o nome do seu estúdio como aparece no Google");
+  if (DEMO) return FICHAS_EXEMPLO;
+  const r = await googleFn<{ fichas: FichaFn[] }>({ acao: "buscar", q });
+  return (r.fichas ?? []).map(deFn);
+}
+export async function ligarGoogle(f: GoogleFicha) {
+  if (DEMO) { localStorage.setItem(G_KEY, JSON.stringify({ ...f, status: "pendente", atualizado: new Date().toISOString() })); return; }
+  await googleFn({ acao: "ligar", place_id: f.placeId });
+}
+/** Busca a nota de novo no Google (o servidor só vai ao Google uma vez por dia). */
+export async function atualizarGoogle() {
+  if (DEMO) return;
+  await googleFn({ acao: "atualizar" }).catch(() => null);
+}
+export async function desligarGoogle() {
+  if (DEMO) { localStorage.removeItem(G_KEY); return; }
+  const { error } = await sb().rpc("desligar_google");
+  if (error) throw new Error(error.message);
+  refreshPros();
+}
+
+// Equipe: reclamações e fichas do Google para conferir
+export type Reclamacao = { booking: string; profissional: string; cliente: string; servico: string; quando: string; total: number; nota: number; comentario: string; status: BookingStatus };
+export async function reclamacoes(): Promise<Reclamacao[]> {
+  if (DEMO) return load().bookings.filter((b) => b.reclamacao).map((b) => ({ booking: b.id, profissional: b.proName, cliente: b.clientName, servico: b.serviceName, quando: b.startsAt, total: b.total, nota: b.rating ?? 0, comentario: localStorage.getItem("theguy-reclamacao-" + b.id) ?? "", status: b.status }));
+  const { data, error } = await sb().rpc("reclamacoes");
+  if (error) throw new Error(error.message);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).map((r: any) => ({ booking: r.booking, profissional: r.profissional, cliente: r.cliente, servico: r.servico, quando: r.quando, total: Number(r.total), nota: r.nota, comentario: r.comentario ?? "", status: r.status }));
+}
+export async function resolverReclamacao(id: string, reembolsar: boolean) {
+  if (DEMO) { const db = load(), b = db.bookings.find((x) => x.id === id); if (b) { b.status = reembolsar ? "reembolsada" : "concluida"; save(db); } return; }
+  const { error } = await sb().rpc("resolver_reclamacao", { p_booking: id, p_reembolsar: reembolsar });
+  if (error) throw new Error(error.message);
+}
+export type FichaParaConferir = GoogleFicha & { proId: string; profissional: string; status: "pendente" | "conferido" | "recusado" };
+export async function googleParaConferir(): Promise<FichaParaConferir[]> {
+  if (DEMO) { const g = await meuGoogle(); return g ? [{ ...g, proId: DEMO_ME, profissional: demoMine().name }] : []; }
+  const { data, error } = await sb().rpc("google_para_conferir");
+  if (error) throw new Error(error.message);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).map((r: any) => ({ proId: r.professional, profissional: r.profissional, placeId: r.google_place_id, nome: r.google_name ?? "", endereco: r.google_address ?? "", nota: r.google_rating == null ? null : Number(r.google_rating), total: r.google_count, status: r.google_status }));
+}
+export async function conferirGoogle(proId: string, ok: boolean) {
+  if (DEMO) { const g = await meuGoogle(); if (g) localStorage.setItem(G_KEY, JSON.stringify({ ...g, status: ok ? "conferido" : "recusado" })); return; }
+  const { error } = await sb().rpc("conferir_google", { p_pro: proId, p_ok: ok });
+  if (error) throw new Error(error.message);
+  refreshPros();
+}
+/** Link da ficha no Google Maps. */
+export const googleMapsLink = (placeId: string, nome = "") => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(nome || "Google")}&query_place_id=${encodeURIComponent(placeId)}`;
 
 /** Só dá para sugerir outro horário para reservas que começam daqui a mais de 6 horas (e o novo também). */
 export const SUGESTAO_MIN_H = 6;

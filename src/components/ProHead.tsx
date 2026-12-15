@@ -9,7 +9,7 @@ export default function ProHead({ p, big, link = true }: { p: Pro; big?: boolean
       <div>
         {big ? <h2 style={{ fontSize: 22 }}>{p.name}</h2> : <h3>{p.name}</h3>}
         <div className="meta">
-          {p.neighborhood} · <span className="star">★ {nota(p.rating)}</span> ({p.ratingCount}{big ? " avaliações" : ""})
+          {p.neighborhood} · <span className="star">★ {nota(p.rating)}</span> {p.ratingCount ? `(${p.ratingCount}${big ? " avaliações" : ""})` : "(nova)"}
           {link && <> · <span className="lnk">Ver perfil</span></>}
         </div>
         {big && p.verified && <div className="meta">Documentos conferidos</div>}
