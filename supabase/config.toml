@@ -20,3 +20,7 @@ content_path = "./supabase/templates/codigo.html"
 [auth.email.template.confirmation]
 subject = "Seu código The Guy"
 content_path = "./supabase/templates/codigo.html"
+
+[functions.avaliacoes-google]
+# confere o login dentro da função (getUser)
+verify_jwt = true

@@ -120,3 +120,16 @@ span.btn{display:inline-flex;align-items:center;justify-content:center;opacity:.
 .cat-tag{margin:8px 0 0;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:12px}
 .chip.seguido{margin:0 0 10px;display:block;width:100%;text-align:left}
 .grupo-lista{display:flex;flex-direction:column;gap:6px}
+
+/* avaliação depois do serviço (0 a 5 estrelas) */
+.avaliar{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.estrelas{display:flex;align-items:center;gap:4px}
+.estrelas button{background:none;border:0;padding:2px 4px;font:inherit;font-size:32px;line-height:1;color:var(--line);cursor:pointer}
+.estrelas button.on{color:var(--berry)}
+.estrelas .zero{font-size:14px;font-weight:700;min-width:36px;min-height:36px;margin-right:6px;border:1px solid var(--line);border-radius:999px;color:var(--mut)}
+.estrelas .zero[aria-checked=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.review{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
+.review:first-of-type{border-top:0}
+.review p{margin:0}
+.google-ficha{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.card > .avaliar:first-child{border-top:0;padding-top:0}

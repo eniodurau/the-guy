@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import NeedLogin from "@/components/NeedLogin";
 import Screen from "@/components/Screen";
-import { ACTIVE, bookingAction, myBookings } from "@/lib/api";
+import Avaliar from "@/components/Avaliar";
+import { ACTIVE, faltaConfirmar, myBookings, podeAvaliar } from "@/lib/api";
 import { brl, ini } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 import { STATUS } from "@/lib/status";
@@ -12,7 +13,7 @@ import type { Booking } from "@/lib/types";
 const feitosOf = (l: Booking[] | null) => (l ?? []).filter((b) => !ACTIVE.includes(b.status));
 
 export default function Servicos() {
-  const { me, meReady, toast } = useApp();
+  const { me, meReady } = useApp();
   const [tab, setTab] = useState<"pend" | "conf" | "feitos">("pend");
   const [list, setList] = useState<Booking[] | null>(null);
   const load = () => myBookings().then(setList).catch(() => setList([]));
@@ -20,10 +21,10 @@ export default function Servicos() {
   useEffect(() => { if (new URLSearchParams(location.search).get("aba") === "confirmados") setTab("conf"); }, []); // vindo do balão de mensagens
 
   const ativos = (list ?? []).filter((b) => ACTIVE.includes(b.status)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const pend = ativos.filter((b) => b.status !== "confirmada");
-  const conf = ativos.filter((b) => b.status === "confirmada");
+  // horário que já passou e falta confirmar se deu tudo certo fica em Pendentes
+  const pend = ativos.filter((b) => b.status !== "confirmada" || faltaConfirmar(b));
+  const conf = ativos.filter((b) => b.status === "confirmada" && !faltaConfirmar(b));
   const show = tab === "pend" ? pend : tab === "conf" ? conf : feitosOf(list);
-  const rate = async (b: Booking, n: number) => { try { await bookingAction(b.id, "avaliar", n); toast("Obrigado pela avaliação", true); load(); } catch (e) { toast((e as Error).message); } };
   const fmt = (b: Booking) => new Date(b.startsAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
 
   return (
@@ -53,10 +54,10 @@ export default function Servicos() {
                 </Link>
                 <div><span className={"status" + (["confirmada", "concluida"].includes(b.status) ? " verde" : " soft")}>{STATUS[b.status]}</span></div>
                 {tab !== "feitos" && b.suggestedStartsAt && <p className="warn">{b.proName.split(" ")[0]} sugeriu outro horário. Abra para aceitar ou recusar.</p>}
-                {b.status === "concluida" && (b.rating ? <div className="meta">Sua avaliação: <span className="star">{"★".repeat(b.rating)}</span>{"☆".repeat(5 - b.rating)}</div> : (
-                  <div><p className="lbl">Avalie este serviço</p><div className="row">{[1, 2, 3, 4, 5].map((n) => <button key={n} className="chip" aria-label={`${n} estrelas`} onClick={() => rate(b, n)}>{n} ★</button>)}</div></div>
-                ))}
-                {tab !== "feitos" && <Link className="btn ghost" href={`/reserva/${b.id}`}>{b.status === "aguardando_pagamento" ? "Pagar com Pix" : b.status === "confirmada" ? "Ver detalhes e conversar" : "Ver detalhes"}</Link>}
+                {b.rating != null && <div className="meta">Sua avaliação: <span className="star">{"★".repeat(b.rating)}</span>{"☆".repeat(5 - b.rating)}{b.reviewComment ? ` · “${b.reviewComment}”` : ""}</div>}
+                {b.status === "em_analise" && <p className="warn">Recebemos sua reclamação. A equipe do The Guy vai analisar e responder pelo suporte.</p>}
+                {podeAvaliar(b) && <Avaliar b={b} onDone={load} />}
+                {tab !== "feitos" && !faltaConfirmar(b) && <Link className="btn ghost" href={`/reserva/${b.id}`}>{b.status === "aguardando_pagamento" ? "Pagar com Pix" : b.status === "confirmada" ? "Ver detalhes e conversar" : "Ver detalhes"}</Link>}
               </article>
             ))}
           </div>

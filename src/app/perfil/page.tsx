@@ -29,6 +29,7 @@ export default function Perfil() {
             <M href="/servicos" ico={LISTA} l="Serviços realizados" sub="Histórico e avaliações" />
             {me.proId && <M href="/painel" ico={LISTA} l="Painel da profissional" sub="Reservas, perfil e fotos" />}
             {(me.profile.role === "admin" || DEMO) && <M href="/admin/parceiras" ico={PARC} l="Pedidos de parceiras" sub="Aprovar ou recusar profissionais" />}
+            {(me.profile.role === "admin" || DEMO) && <M href="/admin/avaliacoes" ico={PARC} l="Avaliações e reclamações" sub="Conferir Google e resolver reclamações" />}
             <M href="/suporte" ico={AJUDA} l="Suporte" sub="Dúvidas e ajuda" />
             {!me.proId && <M href="/parceira" ico={PARC} l="Seja nossa parceira" sub="Para profissionais de beleza" />}
           </div>

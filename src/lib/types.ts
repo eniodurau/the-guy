@@ -23,6 +23,10 @@ export type Pro = {
   neighborhood: string;
   rating: number;
   ratingCount: number;
+  /** Quantas das avaliações vieram do Google (ficha conferida pela equipe). */
+  googleCount?: number;
+  /** Ficha do Google Maps (para o link "Ver no Google"), só quando conferida. */
+  googlePlaceId?: string | null;
   verified: boolean;
   home: HomeService | null;
   /** índice = dia da semana (0 = domingo); null = folga. Valores em minutos desde 0h. */
@@ -63,7 +67,9 @@ export type BookingStatus =
   | "cancelada_cliente"
   | "cancelada_profissional"
   | "recusada"
-  | "nao_compareceu";
+  | "nao_compareceu"
+  | "em_analise"
+  | "reembolsada";
 
 export type Booking = {
   id: string;
@@ -92,7 +98,11 @@ export type Booking = {
   details: string;
   notes: string;
   cancelFee: number;
+  /** Nota de 0 a 5 que a cliente deu ao confirmar o serviço. */
   rating: number | null;
+  reviewComment?: string | null;
+  /** A cliente disse que o serviço não foi feito do jeito certo. */
+  reclamacao?: boolean;
   /** Reservas feitas juntas (vários serviços de uma vez com a mesma profissional) têm o mesmo grupo. */
   grupo?: string | null;
 };
@@ -110,3 +120,10 @@ export type NewBooking = {
 
 /** Mensagem do chat de uma reserva (abre quando o Pix é confirmado). */
 export type ChatMsg = { id: string; sender: "cliente" | "profissional" | "sistema"; kind: "texto" | "endereco" | "aviso"; body: string; at: string };
+
+/** Avaliação que aparece no perfil público (só elogios com comentário). */
+export type Review = { nota: number; comentario: string; cliente: string; quando: string; servico: string };
+
+/** Ficha do Google Maps da profissional. */
+export type GoogleFicha = { placeId: string; nome: string; endereco: string; nota: number | null; total: number };
+export type MeuGoogle = (GoogleFicha & { status: "pendente" | "conferido" | "recusado"; atualizado: string | null }) | null;

@@ -3,10 +3,11 @@ import QRCode from "qrcode";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import Avaliar from "@/components/Avaliar";
 import Chat from "@/components/Chat";
 import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
-import { answerSuggestion, bookingAction, getBooking, getBookingAddress, getBookingPix, groupBookings, temChat } from "@/lib/api";
+import { answerSuggestion, bookingAction, faltaConfirmar, getBooking, getBookingAddress, getBookingPix, groupBookings, podeAvaliar, temChat } from "@/lib/api";
 import { OK } from "@/lib/icons";
 import { brl, cancelFee, dayName, distKm, pixMostrar, pixPayload } from "@/lib/rules";
 import { useApp } from "@/lib/state";
@@ -131,9 +132,14 @@ export default function Reserva() {
         )}
         {b.status === "pagamento_informado" && <p className="warn">Pagamento enviado. Assim que {b.proName.split(" ")[0]} confirmar que recebeu o Pix, a reserva passa a aparecer na aba <b>Confirmados</b> em Meus serviços, e o chat abre aqui com o endereço completo.</p>}
 
+        {podeAvaliar(b) && <div className="card"><Avaliar b={b} onDone={load} /></div>}
+        {b.rating != null && <p className="meta" style={{ margin: 0 }}>Sua avaliação: <span className="star">{"★".repeat(b.rating)}</span>{"☆".repeat(5 - b.rating)}{b.reviewComment ? ` · “${b.reviewComment}”` : ""}</p>}
+        {b.status === "em_analise" && <p className="warn">Recebemos sua reclamação. A equipe do The Guy vai analisar e responder pelo suporte.</p>}
+        {b.status === "reembolsada" && <p className="warn">Sua reclamação foi aceita: {b.proName.split(" ")[0]} devolve {brl(b.total)} por Pix.</p>}
+
         {temChat(b) && <Chat b={b} quem="cliente" />}
 
-        {ativa && (!conf ? <button className="link" onClick={() => setConf(true)}>Cancelar horário</button> : (
+        {ativa && !faltaConfirmar(b) && (!conf ? <button className="link" onClick={() => setConf(true)}>Cancelar horário</button> : (
           <div className="card">
             <p className="warn">{paid && multa ? `Faltam menos de ${b.fromSuggestion ? 4 : 24} horas. ${b.proName} fica com 30% do serviço (${brl(multa)}) e devolve ${brl(b.total - multa)} por Pix, com o deslocamento.` : paid ? `Sem custo: ${b.proName} devolve ${brl(b.total)} por Pix.` : "Sem custo: você ainda não pagou nada."}</p>
             <button className="btn" onClick={() => act("cancelar", "Horário cancelado")}>Confirmar cancelamento</button>

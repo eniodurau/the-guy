@@ -10,8 +10,8 @@ import { nextOpen, openTxt } from "@/lib/filter";
 import { HOUSE, IC } from "@/lib/icons";
 import { brl, DIAS, feeTxt, hhmm, priceTxt, bgUrl } from "@/lib/rules";
 import { useApp } from "@/lib/state";
-import { getMyPro, isPublished } from "@/lib/api";
-import type { Pro } from "@/lib/types";
+import { getMyPro, googleMapsLink, isPublished, reviewsOf } from "@/lib/api";
+import type { Pro, Review } from "@/lib/types";
 
 export default function Page() { return <Suspense fallback={null}><Perfil /></Suspense>; }
 
@@ -22,6 +22,8 @@ function Perfil() {
   const previa = useSearchParams().get("previa") === "1" && me?.proId === id;
   const [mine, setMine] = useState<Pro | null>(null);
   useEffect(() => { if (previa) getMyPro(id).then((x) => setMine({ ...x, services: x.services.filter((s) => isPublished(x.id, s)) })).catch(() => setMine(null)); }, [previa, id]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  useEffect(() => { reviewsOf(id).then(setReviews).catch(() => setReviews([])); }, [id]);
   const [ver, setVer] = useState<{ fotos: string[]; nome: string; i: number } | null>(null);
   const pros = previa ? (mine ? [mine] : null) : lista;
   const p = pros?.find((x) => x.id === id);
@@ -80,6 +82,18 @@ function Perfil() {
             ))}
           </div>
         ))}
+        <div className="card">
+          <p className="lbl" style={{ margin: 0 }}>Avaliações</p>
+          <div><span className="star">★ {p.rating.toFixed(1).replace(".", ",")}</span> {p.ratingCount ? `· ${p.ratingCount} ${p.ratingCount === 1 ? "avaliação" : "avaliações"}` : "· nova no The Guy"}</div>
+          {p.googleCount ? <div className="meta">Inclui {p.googleCount} {p.googleCount === 1 ? "avaliação" : "avaliações"} do Google{p.googlePlaceId && <> · <a className="lnk" href={googleMapsLink(p.googlePlaceId, p.name)} target="_blank" rel="noreferrer">Ver no Google</a></>}</div>
+            : !p.ratingCount ? <div className="meta">Perfis novos começam com 5 estrelas. A nota muda com as avaliações das clientes depois de cada atendimento.</div> : null}
+          {reviews.map((r, i) => (
+            <div key={i} className="review">
+              <div className="meta"><span className="star">{"★".repeat(r.nota)}</span>{"☆".repeat(5 - r.nota)} · {r.cliente} · {new Date(r.quando).toLocaleDateString("pt-BR", { month: "short", year: "numeric" })}</div>
+              <p>{r.comentario}</p>
+            </div>
+          ))}
+        </div>
       </div>
       {ver && (
         <div className="viewer" role="dialog" aria-modal="true" aria-label={ver.nome} onClick={(e) => e.target === e.currentTarget && setVer(null)}>

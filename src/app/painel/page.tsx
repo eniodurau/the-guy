@@ -9,7 +9,7 @@ import Horarios from "@/components/painel/Horarios";
 import MeuPerfil from "@/components/painel/MeuPerfil";
 import ServicosFotos from "@/components/painel/ServicosFotos";
 import Screen from "@/components/Screen";
-import { ACTIVE, bookingAction, commissionOf, podeSugerir, proBookings, suggestTime, temChat, type Acao } from "@/lib/api";
+import { ACTIVE, bookingAction, commissionOf, CONFIRMA_H, podeSugerir, proBookings, suggestTime, temChat, type Acao } from "@/lib/api";
 import { brl, distKm } from "@/lib/rules";
 import { useApp } from "@/lib/state";
 import { STATUS } from "@/lib/status";
@@ -125,9 +125,18 @@ function Painel() {
               {PIX.includes(b.status) && (pixJunto(b).length > 1
                 ? <button className="btn" onClick={() => recebi(b)}>Recebi o Pix de {brl(pixJunto(b).reduce((t, x) => t + x.total, 0))} ({pixJunto(b).length} serviços)</button>
                 : <button className="btn" onClick={() => act(b, "confirmar_pagamento")}>Recebi o Pix</button>)}
-              {b.status === "confirmada" && new Date(b.startsAt) < new Date() && (
-                <div className="row"><button className="btn" onClick={() => act(b, "concluir")}>Atendimento feito</button><button className="btn ghost" onClick={() => act(b, "nao_compareceu")}>Não compareceu</button></div>
-              )}
+              {b.status === "confirmada" && new Date(b.startsAt) < new Date() && (() => {
+                const semResposta = Date.now() - new Date(b.startsAt).getTime() > CONFIRMA_H * 36e5;
+                return (<>
+                  <p className="warn">{semResposta ? `${b.clientName.split(" ")[0] || "A cliente"} não confirmou em ${CONFIRMA_H} horas. Se o atendimento foi feito, marque aqui.` : `Esperando ${b.clientName.split(" ")[0] || "a cliente"} confirmar no app que o serviço foi feito e avaliar.`}</p>
+                  <div className="row">
+                    {semResposta && <button className="btn" onClick={() => act(b, "concluir")}>Atendimento feito</button>}
+                    <button className="btn ghost" onClick={() => act(b, "nao_compareceu")}>Não compareceu</button>
+                  </div>
+                </>);
+              })()}
+              {b.rating != null && !b.reclamacao && <div className="meta">Avaliação: <span className="star">{"★".repeat(b.rating)}</span>{"☆".repeat(5 - b.rating)}{b.reviewComment ? ` · “${b.reviewComment}”` : ""}</div>}
+              {b.status === "em_analise" && <p className="warn">A cliente abriu uma reclamação sobre este atendimento. A equipe do The Guy vai falar com você antes de decidir.</p>}
               {b.suggestedStartsAt && ACTIVE.includes(b.status) && <p className="warn">Você sugeriu <b>{whenIso(b.suggestedStartsAt)}</b>. Esperando a cliente aceitar.</p>}
               {sug[b.id] != null && (
                 <div className="form">
