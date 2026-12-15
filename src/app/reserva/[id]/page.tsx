@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import Chat from "@/components/Chat";
 import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
-import { answerSuggestion, bookingAction, getBooking, getBookingAddress, temChat } from "@/lib/api";
+import { answerSuggestion, bookingAction, getBooking, getBookingAddress, groupBookings, temChat } from "@/lib/api";
 import { OK } from "@/lib/icons";
 import { brl, cancelFee, dayName, distKm, pixPayload } from "@/lib/rules";
 import { useApp } from "@/lib/state";
@@ -22,10 +22,19 @@ export default function Reserva() {
   const [qr, setQr] = useState<string | null>(null);
   const [conf, setConf] = useState(false);
   const [casa, setCasa] = useState<string | null>(null);
-  const load = useCallback(() => getBooking(id).then(setB).catch(() => setB(null)), [id]);
+  const [grupo, setGrupo] = useState<Booking[]>([]);
+  const load = useCallback(() => getBooking(id).then((x) => {
+    setB(x);
+    if (x?.grupo) groupBookings(x.grupo).then(setGrupo).catch(() => setGrupo([])); else setGrupo([]);
+  }).catch(() => setB(null)), [id]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (b?.location === "casa") getBookingAddress(b).then(setCasa); else setCasa(null); }, [b?.id, b?.location]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pix = b?.pixKey ? pixPayload(b.pixKey, b.pixName || b.proName, b.total, "TG" + b.id.replace(/-/g, "").slice(0, 20)) : null;
+  // vários serviços feitos juntos: os que estão esperando o Pix são pagos de uma vez só
+  const aPagar = grupo.filter((x) => x.status === "aguardando_pagamento");
+  const juntos = b?.status === "aguardando_pagamento" && aPagar.length > 1;
+  const valorPix = juntos ? aPagar.reduce((t, x) => t + x.total, 0) : b?.total ?? 0;
+  const txid = "TG" + ((juntos ? b?.grupo : b?.id) ?? "").replace(/-/g, "").slice(0, 20);
+  const pix = b?.pixKey ? pixPayload(b.pixKey, b.pixName || b.proName, valorPix, txid) : null;
   useEffect(() => { if (pix) QRCode.toDataURL(pix, { margin: 1, width: 440 }).then(setQr); }, [pix]);
 
   if (b === undefined) return <Screen kind="back" title="Reserva"><p className="loading">Carregando…</p></Screen>;
@@ -40,7 +49,10 @@ export default function Reserva() {
   const copy = async () => { await navigator.clipboard.writeText(pix!); toast("Código Pix copiado"); };
   const copyKey = async () => { await navigator.clipboard.writeText(b.pixKey!); toast("Chave Pix copiada"); };
   const pagar = async () => {
-    try { await bookingAction(b.id, "informar_pagamento"); toast("Avisamos " + b.proName.split(" ")[0]); load(); } catch (e) { toast((e as Error).message); }
+    try {
+      for (const x of juntos ? aPagar : [b]) await bookingAction(x.id, "informar_pagamento");
+      toast("Avisamos " + b.proName.split(" ")[0]); load();
+    } catch (e) { toast((e as Error).message); load(); }
   };
   // bairro do estúdio e distância até o endereço escolhido pela cliente (o endereço completo chega no chat depois do Pix)
   const km = addr ? distKm(b.proNeighborhood, addr.neighborhood) : null;
@@ -60,6 +72,18 @@ export default function Reserva() {
           {b.location === "estudio" && ativa && b.status !== "confirmada" && <p className="meta" style={{ margin: 0 }}>O endereço completo do estúdio chega no chat quando {b.proName.split(" ")[0]} confirmar o Pix.</p>}
           {b.details && <p className="meta" style={{ margin: 0 }}>{b.details}</p>}
         </div>
+        {grupo.length > 1 && (
+          <div className="card grupo-lista">
+            <b>Reserva com {grupo.length} serviços</b>
+            {grupo.map((x) => (
+              <Link key={x.id} href={`/reserva/${x.id}`} className="svc" aria-current={x.id === b.id ? "page" : undefined} style={{ borderTop: 0 }}>
+                <span className="grow">{x.id === b.id ? <b>{x.serviceName}</b> : x.serviceName}<br /><small className="meta">{quando(x)} · {STATUS[x.status]}</small></span>
+                <span className="p">{brl(x.total)}</span>
+              </Link>
+            ))}
+            <p className="meta" style={{ margin: 0 }}>Cada serviço tem o próprio status e pode ser cancelado separado.{grupo.some((x) => x.location === "casa" && x.travelFee === 0) ? " Os seguidos em casa pagam o deslocamento uma vez só." : ""}</p>
+          </div>
+        )}
         <div className="card">
           <div className="svc" style={{ borderTop: 0 }}><span>Serviço</span><span className="p">{brl(b.servicePrice)}</span></div>
           {b.travelFee > 0 && <div className="svc"><span>Deslocamento</span><span className="p">{brl(b.travelFee)}</span></div>}
@@ -85,7 +109,7 @@ export default function Reserva() {
         )}
         {b.status === "aguardando_pagamento" && (
           <div className="card pix">
-            <b>Pague {brl(b.total)} por Pix para {b.pixName || b.proName}</b>
+            <b>Pague {brl(valorPix)} por Pix para {b.pixName || b.proName}{juntos ? ` (os ${aPagar.length} serviços juntos)` : ""}</b>
             {pix ? (
               <>
                 <div className="pix-chave">

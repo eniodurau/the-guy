@@ -4,7 +4,7 @@
 import { DEMO, sb } from "./supabase";
 import { DEMO_PROS } from "./demo-data";
 import { BAIRROS } from "./catalog";
-import { cancelFee, servicePrice, travelFee, COMISSAO } from "./rules";
+import { cancelFee, seguido, servicePrice, travelFee, COMISSAO } from "./rules";
 import type { Address, Booking, BookingStatus, ChatMsg, NewBooking, Pro, Profile, Service } from "./types";
 import type { Busy } from "./rules";
 
@@ -317,7 +317,7 @@ export async function getBookingStudioAddress(bookingId: string): Promise<string
 
 // ---------------- reservas ----------------
 // sem address_text: o endereço da casa vem por endereco_reserva() (a profissional só recebe depois do Pix)
-const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, horario_sugerido, location, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, bairro:neighborhoods(name), professionals(id, display_name, pix_key, pix_name, neighborhoods(name)), profiles(full_name)";
+const SEL = "id, service_name, category_id, starts_at, suggested_starts_at, horario_sugerido, location, service_price, travel_fee, total, status, details, notes, cancel_fee, refund, rating, grupo, bairro:neighborhoods(name), professionals(id, display_name, pix_key, pix_name, neighborhoods(name)), profiles(full_name)";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toBooking = (r: any): Booking => ({
   id: r.id, proId: r.professionals?.id, proName: r.professionals?.display_name ?? "Profissional removida", proNeighborhood: r.professionals?.neighborhoods?.name ?? "",
@@ -325,7 +325,7 @@ const toBooking = (r: any): Booking => ({
   clientName: r.profiles?.full_name ?? "",
   serviceName: r.service_name, category: r.category_id, startsAt: r.starts_at, suggestedStartsAt: r.suggested_starts_at ?? null, fromSuggestion: !!r.horario_sugerido, location: r.location, addressText: null, neighborhood: r.bairro?.name ?? null,
   servicePrice: Number(r.service_price), travelFee: Number(r.travel_fee), total: Number(r.total), status: r.status,
-  details: r.details, notes: r.notes, cancelFee: Number(r.cancel_fee), rating: r.rating,
+  details: r.details, notes: r.notes, cancelFee: Number(r.cancel_fee), rating: r.rating, grupo: r.grupo ?? null,
 });
 
 export async function createBooking(nb: NewBooking): Promise<string> {
@@ -352,6 +352,33 @@ export async function createBooking(nb: NewBooking): Promise<string> {
   });
   if (error) throw new Error(error.message);
   return data as string;
+}
+
+/** Vários serviços com a mesma profissional de uma vez (tudo ou nada). Seguidos em casa pagam o deslocamento uma vez só. */
+export async function createBookings(items: NewBooking[]): Promise<string[]> {
+  if (items.length === 1) return [await createBooking(items[0])];
+  if (DEMO) {
+    const ids: string[] = [];
+    for (const nb of items) ids.push(await createBooking(nb));
+    const db = load(), grupo = uid(), mine = db.bookings.filter((b) => ids.includes(b.id));
+    const dur = (b: Booking) => { const p = DEMO_PROS.find((x) => x.id === b.proId) ?? demoMine(); return p.services.find((s) => s.name === b.serviceName)?.duration ?? 60; };
+    const t = mine.map((b) => ({ b, start: new Date(b.startsAt).getTime(), end: new Date(b.startsAt).getTime() + dur(b) * 60000, casa: b.location === "casa" }));
+    for (const x of t) { x.b.grupo = grupo; if (seguido(x, t)) { x.b.travelFee = 0; x.b.total = x.b.servicePrice; } }
+    save(db);
+    return t.sort((a, z) => a.start - z.start).map((x) => x.b.id);
+  }
+  const { data, error } = await sb().rpc("criar_reservas", {
+    p_itens: items.map((nb) => ({ service: nb.serviceId, starts_at: nb.startsAt, location: nb.location, address: nb.addressId, options: nb.options, details: nb.details, notes: nb.notes })),
+  });
+  if (error) throw new Error(error.message);
+  return data as string[];
+}
+/** As outras reservas feitas junto com esta (mesmo grupo). */
+export async function groupBookings(grupo: string): Promise<Booking[]> {
+  if (DEMO) return load().bookings.filter((b) => b.grupo === grupo).sort((a, z) => a.startsAt.localeCompare(z.startsAt));
+  const { data, error } = await sb().from("bookings").select(SEL).eq("grupo", grupo).order("starts_at");
+  if (error) throw error;
+  return (data ?? []).map(toBooking);
 }
 
 export async function myBookings(): Promise<Booking[]> {

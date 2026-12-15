@@ -105,6 +105,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px
 .day[aria-pressed=true]{background:var(--berry);color:var(--berry-ink);border-color:var(--berry)}
 .day[aria-pressed=true] small{color:inherit}
 .day[disabled]{opacity:.4;cursor:not-allowed}
+.cesta{display:flex;flex-direction:column;gap:8px}.cesta .svc{display:flex;align-items:center;gap:10px}.cesta .svc .grow{flex:1}.bar .btn.ghost{flex:none;padding-left:14px;padding-right:14px}
 .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .slot{min-height:44px;border:1px solid var(--berry);border-radius:6px;background:var(--card);color:var(--berry);font-weight:700;cursor:pointer}
 .slot[aria-pressed=true]{background:var(--berry);color:var(--berry-ink)}

@@ -114,3 +114,8 @@ span.btn{display:inline-flex;align-items:center;justify-content:center;opacity:.
 .main-tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--berry)}
 .sub-tabs{gap:6px}
 .sub-tabs .chip{min-height:32px;padding:4px 12px;font-size:13px;border-radius:999px}
+
+/* vários serviços de uma vez na mesma reserva */
+.cat-tag{margin:8px 0 0;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:12px}
+.chip.seguido{margin:0 0 10px;display:block;width:100%;text-align:left}
+.grupo-lista{display:flex;flex-direction:column;gap:6px}

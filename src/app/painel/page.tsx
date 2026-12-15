@@ -43,6 +43,15 @@ function Painel() {
   const prox = (list ?? []).filter((b) => b.status === "confirmada");
   const hist = (list ?? []).filter((b) => !ACTIVE.includes(b.status));
   const show = tab === "pend" ? pend : tab === "prox" ? prox : hist;
+  // vários serviços marcados juntos pela mesma cliente: o Pix chega de uma vez só
+  const PIX = ["aguardando_pagamento", "pagamento_informado"];
+  const doGrupo = (b: Booking) => (b.grupo ? (list ?? []).filter((x) => x.grupo === b.grupo) : [b]);
+  const pixJunto = (b: Booking) => doGrupo(b).filter((x) => PIX.includes(x.status));
+  const recebi = async (b: Booking) => {
+    const g = PIX.includes(b.status) ? pixJunto(b) : [b];
+    try { for (const x of g) await bookingAction(x.id, "confirmar_pagamento", undefined, "profissional"); toast(g.length > 1 ? `Pix dos ${g.length} serviços confirmado` : "Pix confirmado"); } catch (e) { toast((e as Error).message); }
+    load();
+  };
   const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const mover = (b: Booking, min: number) => setSug({ ...sug, [b.id]: local(new Date(new Date(sug[b.id] || b.startsAt).getTime() + min * 60000)) });
   const sugerir = async (b: Booking) => {
@@ -102,7 +111,10 @@ function Painel() {
                   <p className="meta" style={{ margin: 0 }}>Igual ou menor confirma direto. Maior, a cliente precisa aceitar.</p>
                 </div>
               )}
-              {["aguardando_pagamento", "pagamento_informado"].includes(b.status) && <button className="btn" onClick={() => act(b, "confirmar_pagamento")}>Recebi o Pix</button>}
+              {doGrupo(b).length > 1 && <p className="meta" style={{ margin: 0 }}>Marcado junto com {doGrupo(b).filter((x) => x.id !== b.id).map((x) => x.serviceName.toLowerCase()).join(", ")} ({doGrupo(b).length} serviços da mesma cliente).</p>}
+              {PIX.includes(b.status) && (pixJunto(b).length > 1
+                ? <button className="btn" onClick={() => recebi(b)}>Recebi o Pix de {brl(pixJunto(b).reduce((t, x) => t + x.total, 0))} ({pixJunto(b).length} serviços)</button>
+                : <button className="btn" onClick={() => act(b, "confirmar_pagamento")}>Recebi o Pix</button>)}
               {b.status === "confirmada" && new Date(b.startsAt) < new Date() && (
                 <div className="row"><button className="btn" onClick={() => act(b, "concluir")}>Atendimento feito</button><button className="btn ghost" onClick={() => act(b, "nao_compareceu")}>Não compareceu</button></div>
               )}
