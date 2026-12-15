@@ -84,7 +84,7 @@ function Agendar() {
     setO({ add: [], estilo: "Natural", lashCor: "Preto", comp: null, quim: "nao", obs: "" });
     const outro = svcs.find((x) => x.id !== sv!.id && ![...cesta, atual].some((c) => c.sv.id === x.id));
     if (outro) setSvcId(outro.id);
-    toast(`${sv!.name} adicionado. Escolha o próximo serviço.`);
+    toast(`${sv!.name} adicionado. Escolha o próximo serviço.`, true);
     scrollTo({ top: 0, behavior: "smooth" });
   }
   async function book() {

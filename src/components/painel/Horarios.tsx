@@ -50,7 +50,7 @@ export default function Horarios({ proId }: { proId: string }) {
   );
   const salvar = async () => {
     setBusy(true);
-    try { await saveHours(proId, h, bl); toast("Horários salvos"); } catch (x) { toast((x as Error).message); } finally { setBusy(false); }
+    try { await saveHours(proId, h, bl); toast("Horários salvos", true); } catch (x) { toast((x as Error).message); } finally { setBusy(false); }
   };
   const nenhum = h.every((x) => !x);
 

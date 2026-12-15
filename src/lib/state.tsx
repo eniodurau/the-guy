@@ -9,7 +9,7 @@ export type Filters = { reg: string; dom: boolean; dia: "qualquer" | number; per
 type Ctx = {
   me: Me; meReady: boolean; pros: Pro[] | null; prosError: string | null;
   addresses: Address[]; addrId: string | null; addr: Address | null; setAddrId: (id: string | null) => void; reloadAddresses: () => Promise<void>;
-  f: Filters; setF: (p: Partial<Filters>) => void; toast: (m: string) => void;
+  f: Filters; setF: (p: Partial<Filters>) => void; toast: (m: string, bom?: boolean) => void;
 };
 const C = createContext<Ctx | null>(null);
 export const useApp = () => useContext(C)!;
@@ -22,7 +22,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [addrId, setAddrIdS] = useState<string | null>(null);
   const [f, setFS] = useState<Filters>({ reg: "Todas", dom: false, dia: "qualquer", per: "qualquer" });
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ m: string; bom: boolean } | null>(null);
 
   const reloadAddresses = useCallback(async () => {
     const list = await getAddresses().catch(() => []);
@@ -55,12 +55,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setAddrId = (id: string | null) => { setAddrIdS(id); if (id) localStorage.setItem("theguy-addr", id); const a = addresses.find((x) => x.id === id); if (a) setFS((x) => ({ ...x, reg: a.neighborhood })); };
   const setF = (p: Partial<Filters>) => setFS((x) => ({ ...x, ...p }));
-  const toast = (m: string) => { setMsg(m); setTimeout(() => setMsg((cur) => (cur === m ? null : cur)), 2600); };
+  // bom = confirmação (fica verde); sem ele, aviso ou erro
+  const toast = (m: string, bom = false) => { const x = { m, bom }; setMsg(x); setTimeout(() => setMsg((cur) => (cur === x ? null : cur)), 2600); };
 
   return (
     <C.Provider value={{ me, meReady, pros, prosError, addresses, addrId, addr, setAddrId, reloadAddresses, f, setF, toast }}>
       {children}
-      {msg && <div className="toast" role="status">{msg}</div>}
+      {msg && <div className={"toast" + (msg.bom ? " bom" : "")} role="status">{msg.m}</div>}
     </C.Provider>
   );
 }

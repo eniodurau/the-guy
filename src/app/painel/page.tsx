@@ -47,7 +47,7 @@ function Painel() {
   if (me && !me.proId) return <Screen kind="back" title="Painel" back="/perfil"><p className="empty">Esta conta ainda não está ligada a um perfil de profissional. Fale com a equipe do The Guy.</p></Screen>;
 
   const act = async (b: Booking, a: Acao, v?: number) => {
-    try { await bookingAction(b.id, a, v, "profissional"); toast("Feito"); load(); } catch (e) { toast((e as Error).message); }
+    try { await bookingAction(b.id, a, v, "profissional"); toast("Feito", true); load(); } catch (e) { toast((e as Error).message); }
   };
   const pend = (list ?? []).filter((b) => ["aguardando_valor", "pagamento_informado", "aguardando_pagamento", "aguardando_aceite"].includes(b.status));
   const prox = (list ?? []).filter((b) => b.status === "confirmada");
@@ -59,13 +59,13 @@ function Painel() {
   const pixJunto = (b: Booking) => doGrupo(b).filter((x) => PIX.includes(x.status));
   const recebi = async (b: Booking) => {
     const g = PIX.includes(b.status) ? pixJunto(b) : [b];
-    try { for (const x of g) await bookingAction(x.id, "confirmar_pagamento", undefined, "profissional"); toast(g.length > 1 ? `Pix dos ${g.length} serviços confirmado` : "Pix confirmado"); } catch (e) { toast((e as Error).message); }
+    try { for (const x of g) await bookingAction(x.id, "confirmar_pagamento", undefined, "profissional"); toast(g.length > 1 ? `Pix dos ${g.length} serviços confirmado` : "Pix confirmado", true); } catch (e) { toast((e as Error).message); }
     load();
   };
   const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const mover = (b: Booking, min: number) => setSug({ ...sug, [b.id]: local(new Date(new Date(sug[b.id] || b.startsAt).getTime() + min * 60000)) });
   const sugerir = async (b: Booking) => {
-    try { await suggestTime(b.id, new Date(sug[b.id])); toast("Sugestão enviada para a cliente"); const n = { ...sug }; delete n[b.id]; setSug(n); load(); }
+    try { await suggestTime(b.id, new Date(sug[b.id])); toast("Sugestão enviada para a cliente", true); const n = { ...sug }; delete n[b.id]; setSug(n); load(); }
     catch (e) { toast((e as Error).message); }
   };
   const whenIso = (iso: string) => new Date(iso).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -113,7 +113,7 @@ function Painel() {
               {b.location === "casa" && <div className="meta">{casaInfo(b)}</div>}
               {b.details && <div className="meta">{b.details}</div>}
               {b.notes && <div className="meta">Obs.: {b.notes}</div>}
-              <div><span className={"status" + (b.status === "confirmada" ? "" : " soft")}>{STATUS[b.status]}</span></div>
+              <div><span className={"status" + (["confirmada", "concluida"].includes(b.status) ? " verde" : " soft")}>{STATUS[b.status]}</span></div>
               {b.status === "aguardando_valor" && (
                 <div className="form">
                   <label>Valor final do serviço (estimado {brl(b.servicePrice)})<input inputMode="decimal" value={valor[b.id] ?? ""} onChange={(e) => setValor({ ...valor, [b.id]: e.target.value })} placeholder={String(b.servicePrice)} /></label>
