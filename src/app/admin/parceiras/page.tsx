@@ -24,7 +24,7 @@ export default function Parceiras() {
   const decidir = async (a: Application, aprovar: boolean) => {
     if (!confirm(aprovar ? `Aprovar ${a.name} como profissional?` : `Recusar o pedido de ${a.name}?`)) return;
     setBusy(a.id);
-    try { await decideApplication(a.id, aprovar); toast(aprovar ? "Aprovada. O Painel já aparece no Perfil dela." : "Pedido recusado"); await load(); }
+    try { await decideApplication(a.id, aprovar); toast(aprovar ? "Aprovada. O Painel já aparece no Perfil dela." : "Pedido recusado", aprovar); await load(); }
     catch (e) { toast((e as Error).message); } finally { setBusy(null); }
   };
   const show = (list ?? []).filter((a) => a.status === tab);

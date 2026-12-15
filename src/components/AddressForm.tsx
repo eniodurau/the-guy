@@ -31,7 +31,7 @@ export default function AddressForm({ onSaved }: { onSaved?: () => void }) {
       const id = await addAddress({ ...v, label: v.label.trim() || "Casa" });
       await reloadAddresses();
       setAddrId(id);
-      toast("Endereço salvo");
+      toast("Endereço salvo", true);
       onSaved?.();
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   }

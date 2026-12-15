@@ -44,17 +44,17 @@ export default function Reserva() {
   if (!b) return <Screen kind="back" title="Reserva"><p className="empty">Reserva não encontrada. <Link className="lnk" href="/servicos">Ver meus serviços</Link></p></Screen>;
 
   const act = async (a: Parameters<typeof bookingAction>[1], msg: string) => {
-    try { await bookingAction(b.id, a); toast(msg); setConf(false); load(); } catch (e) { toast((e as Error).message); }
+    try { await bookingAction(b.id, a); toast(msg, a === "aceitar_valor"); setConf(false); load(); } catch (e) { toast((e as Error).message); }
   };
   const responder = async (aceitar: boolean) => {
     try { await answerSuggestion(b.id, aceitar); toast(aceitar ? "Horário trocado" : "Mantido o horário de antes"); load(); } catch (e) { toast((e as Error).message); }
   };
-  const copy = async () => { await navigator.clipboard.writeText(pix!); toast("Código Pix copiado"); };
-  const copyKey = async () => { await navigator.clipboard.writeText(chave!.key); toast("Chave Pix copiada"); };
+  const copy = async () => { await navigator.clipboard.writeText(pix!); toast("Código Pix copiado", true); };
+  const copyKey = async () => { await navigator.clipboard.writeText(chave!.key); toast("Chave Pix copiada", true); };
   const pagar = async () => {
     try {
       for (const x of juntos ? aPagar : [b]) await bookingAction(x.id, "informar_pagamento");
-      toast("Avisamos " + b.proName.split(" ")[0]); load();
+      toast("Avisamos " + b.proName.split(" ")[0], true); load();
     } catch (e) { toast((e as Error).message); load(); }
   };
   // bairro do estúdio e distância até o endereço escolhido pela cliente (o endereço completo chega no chat depois do Pix)
@@ -69,7 +69,7 @@ export default function Reserva() {
       <div className="pad sect">
         <div className="ok" style={{ padding: "16px 0 0" }}>
           {b.status === "confirmada" && <Icon svg={OK} />}
-          <span className={"status" + (b.status === "confirmada" ? "" : " soft")}>{STATUS[b.status]}</span>
+          <span className={"status" + (b.status === "confirmada" ? " verde" : " soft")}>{STATUS[b.status]}</span>
           <h2>{b.serviceName} com {b.proName}</h2>
           <p style={{ margin: 0 }}>{quando(b)}<br />{b.location === "casa" ? `Na sua casa: ${casa ?? b.neighborhood ?? ""}` : ondeEstudio}</p>
           {b.location === "estudio" && ativa && b.status !== "confirmada" && <p className="meta" style={{ margin: 0 }}>O endereço completo do estúdio chega no chat quando {b.proName.split(" ")[0]} confirmar o Pix.</p>}

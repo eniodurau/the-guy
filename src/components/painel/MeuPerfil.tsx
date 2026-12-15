@@ -41,7 +41,7 @@ export default function MeuPerfil({ proId, onPreview }: { proId: string; onPrevi
   const trocarFoto = async (f?: File) => {
     if (!f) return;
     setBusy(true);
-    try { set({ photo: await uploadPhoto(proId, f, 800) }); toast("Foto pronta. Toque em Salvar perfil."); }
+    try { set({ photo: await uploadPhoto(proId, f, 800) }); toast("Foto pronta. Toque em Salvar perfil.", true); }
     catch (x) { toast((x as Error).message); } finally { setBusy(false); }
   };
   const cep = async (v: string) => {
@@ -60,7 +60,7 @@ export default function MeuPerfil({ proId, onPreview }: { proId: string; onPrevi
     try {
       await saveMyPro(proId, { ...e, name: e.name.trim(), bio: e.bio.trim(), instagram: e.instagram.trim() });
       if (preencheu) { await saveStudioAddress(proId, end); setTemEnd(true); }
-      toast("Perfil salvo");
+      toast("Perfil salvo", true);
     }
     catch (x) { toast((x as Error).message); } finally { setBusy(false); }
   };

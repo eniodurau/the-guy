@@ -33,7 +33,7 @@ export default function ChavePix({ proId, chave, nome, sugestaoNome, onSalvo }: 
     const n = titular.trim();
     if (n.length < 2) return toast("Coloque o nome do titular da conta");
     setBusy(true);
-    try { await saveMyPix(proId, r.chave, n); setSalva(r.chave); setValor(pixMostrar(r.chave)); onSalvo(r.chave); toast("Chave Pix salva"); }
+    try { await saveMyPix(proId, r.chave, n); setSalva(r.chave); setValor(pixMostrar(r.chave)); onSalvo(r.chave); toast("Chave Pix salva", true); }
     catch (x) { toast((x as Error).message); } finally { setBusy(false); }
   };
   const [ph, dica, modo] = DICA[tipo];

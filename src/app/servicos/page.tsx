@@ -23,7 +23,7 @@ export default function Servicos() {
   const pend = ativos.filter((b) => b.status !== "confirmada");
   const conf = ativos.filter((b) => b.status === "confirmada");
   const show = tab === "pend" ? pend : tab === "conf" ? conf : feitosOf(list);
-  const rate = async (b: Booking, n: number) => { try { await bookingAction(b.id, "avaliar", n); toast("Obrigado pela avaliação"); load(); } catch (e) { toast((e as Error).message); } };
+  const rate = async (b: Booking, n: number) => { try { await bookingAction(b.id, "avaliar", n); toast("Obrigado pela avaliação", true); load(); } catch (e) { toast((e as Error).message); } };
   const fmt = (b: Booking) => new Date(b.startsAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
 
   return (
@@ -51,7 +51,7 @@ export default function Servicos() {
                   </div>
                   <b>{brl(b.total)}</b>
                 </Link>
-                <div><span className={"status" + (b.status === "confirmada" ? "" : " soft")}>{STATUS[b.status]}</span></div>
+                <div><span className={"status" + (["confirmada", "concluida"].includes(b.status) ? " verde" : " soft")}>{STATUS[b.status]}</span></div>
                 {tab !== "feitos" && b.suggestedStartsAt && <p className="warn">{b.proName.split(" ")[0]} sugeriu outro horário. Abra para aceitar ou recusar.</p>}
                 {b.status === "concluida" && (b.rating ? <div className="meta">Sua avaliação: <span className="star">{"★".repeat(b.rating)}</span>{"☆".repeat(5 - b.rating)}</div> : (
                   <div><p className="lbl">Avalie este serviço</p><div className="row">{[1, 2, 3, 4, 5].map((n) => <button key={n} className="chip" aria-label={`${n} estrelas`} onClick={() => rate(b, n)}>{n} ★</button>)}</div></div>

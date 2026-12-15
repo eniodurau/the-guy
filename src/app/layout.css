@@ -3,7 +3,7 @@
 --bg:light-dark(#F2F2F2,#0A0A0A);--app:light-dark(#FFFFFF,#111111);--card:light-dark(#FFFFFF,#1A1A1A);
 --ink:light-dark(#8B263E,#F2F2F2);--mut:light-dark(#5E5E5E,#A8A8A8);--line:light-dark(#E0E0E0,#2E2E2E);
 --berry:light-dark(#8B263E,#FFFFFF);--berry-ink:light-dark(#FFFFFF,#000000);--blush:light-dark(#F0F0F0,#262626);
---home:light-dark(#8B263E,#F2F2F2);--home-bg:light-dark(#EBEBEB,#262626);--off:light-dark(#F5F5F5,#202020);--danger:light-dark(#8B263E,#F2F2F2)}
+--home:light-dark(#8B263E,#F2F2F2);--home-bg:light-dark(#EBEBEB,#262626);--off:light-dark(#F5F5F5,#202020);--danger:light-dark(#8B263E,#F2F2F2);--verde:light-dark(#2E7D4F,#7FD39B);--verde-bg:light-dark(#E6F4EA,#17301F)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -47,6 +47,9 @@ button,select,input{font:inherit;color:inherit}
 .chat-fab.novo{animation:chat-pulsa 1.6s ease-out 3}
 @keyframes chat-pulsa{0%{box-shadow:0 0 0 0 rgba(209,116,132,.6),0 8px 22px rgba(60,10,30,.28)}100%{box-shadow:0 0 0 18px rgba(209,116,132,0),0 8px 22px rgba(60,10,30,.28)}}
 @media (prefers-reduced-motion:reduce){.chat-fab.novo{animation:none}}
+.toast.bom{background:#2E7D4F;color:#fff}
+.ok svg:not(.wordmark){color:var(--verde)}
+.ok:has(svg:not(.wordmark)) h2{color:var(--verde)}
 .convs{display:flex;flex-direction:column}
 .conv{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:14px 0;cursor:pointer;color:var(--ink);font:inherit;text-decoration:none}
 .conv .grow{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}

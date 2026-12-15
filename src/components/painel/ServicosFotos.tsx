@@ -72,7 +72,7 @@ function Editor({ proId, s: inicial, onClose }: { proId: string; s: Service; onC
     setSalvando(true);
     try {
       await saveService(proId, { ...s, name: s.name.trim(), description: s.description.trim() });
-      toast(s.photos.length >= FOTOS_MIN ? "Serviço salvo e no ar" : `Salvo. Aparece para as clientes quando tiver ${FOTOS_MIN} fotos`);
+      toast(s.photos.length >= FOTOS_MIN ? "Serviço salvo e no ar" : `Salvo. Aparece para as clientes quando tiver ${FOTOS_MIN} fotos`, true);
       onClose(true);
     } catch (x) { toast((x as Error).message); setSalvando(false); }
   };

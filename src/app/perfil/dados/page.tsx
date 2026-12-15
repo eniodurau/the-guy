@@ -14,7 +14,7 @@ export default function Dados() {
   async function save() {
     const c = v.cpf.replace(/\D/g, "");
     if (c && c.length !== 11) return toast("O CPF precisa ter 11 números");
-    try { await saveProfile(v); toast("Dados salvos"); } catch (e) { toast((e as Error).message); }
+    try { await saveProfile(v); toast("Dados salvos", true); } catch (e) { toast((e as Error).message); }
   }
   return (
     <Screen kind="back" title="Meus dados" back="/perfil">
