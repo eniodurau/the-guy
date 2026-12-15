@@ -2,14 +2,14 @@
 // Chat interno da reserva (no lugar do WhatsApp). Abre quando a profissional confirma o Pix;
 // a primeira mensagem é o endereço completo, enviado pelo banco. Atualiza sozinho a cada poucos segundos.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chatAberto, getMessages, sendMessage } from "@/lib/api";
+import { chatAberto, getMessages, marcarChatVisto, sendMessage } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import type { Booking, ChatMsg } from "@/lib/types";
 
 const hora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
 
 export default function Chat({ b, quem }: { b: Booking; quem: "cliente" | "profissional" }) {
-  const { toast } = useApp();
+  const { me, toast } = useApp();
   const [msgs, setMsgs] = useState<ChatMsg[] | null>(null);
   const [txt, setTxt] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -25,6 +25,8 @@ export default function Chat({ b, quem }: { b: Booking; quem: "cliente" | "profi
     return () => clearInterval(t);
   }, [load, aberto]);
   const n = msgs?.length ?? 0;
+  const ultima = msgs?.[n - 1]?.at;
+  useEffect(() => { if (ultima && me) marcarChatVisto(me.id, b.id, ultima); }, [me, b.id, ultima]); // apareceu na tela = lida (apaga o aviso do balão)
   useEffect(() => { if (n) fim.current?.scrollIntoView({ block: "nearest" }); }, [n]);
 
   const enviar = async (e: React.FormEvent) => {

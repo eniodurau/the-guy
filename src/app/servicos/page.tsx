@@ -17,6 +17,7 @@ export default function Servicos() {
   const [list, setList] = useState<Booking[] | null>(null);
   const load = () => myBookings().then(setList).catch(() => setList([]));
   useEffect(() => { if (me) load(); }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (new URLSearchParams(location.search).get("aba") === "confirmados") setTab("conf"); }, []); // vindo do balão de mensagens
 
   const ativos = (list ?? []).filter((b) => ACTIVE.includes(b.status)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const pend = ativos.filter((b) => b.status !== "confirmada");

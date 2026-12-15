@@ -11,6 +11,7 @@ import type { Busy } from "./rules";
 // ---------------- armazenamento local do modo demonstração ----------------
 type DemoDB = { profile: Profile; addresses: Address[]; bookings: Booking[]; logged: boolean };
 const KEY = "theguy-demo-v1";
+const VISTO_KEY = "theguy-chat-visto"; // mensagens do chat já vistas (balão da tela inicial)
 function load(): DemoDB {
   const blank: DemoDB = { profile: { name: "Ana Souza", email: "ana@exemplo.com", phone: "", cpf: "", role: "cliente" }, addresses: [], bookings: [], logged: true };
   if (typeof window === "undefined") return blank;
@@ -66,6 +67,7 @@ function authMsg(m: string) {
   return m;
 }
 export async function signOut() {
+  localStorage.removeItem(VISTO_KEY);
   if (DEMO) { const db = load(); db.logged = false; save(db); return; }
   await sb().auth.signOut();
 }
@@ -83,7 +85,7 @@ export async function deleteMyAccount(proId: string | null) {
   }
   const { error } = await sb().rpc("excluir_minha_conta");
   if (error) throw new Error(error.message);
-  for (const k of ["theguy-addr", "theguy-cadastro", "theguy-next"]) { localStorage.removeItem(k); sessionStorage.removeItem(k); }
+  for (const k of ["theguy-addr", "theguy-cadastro", "theguy-next", VISTO_KEY]) { localStorage.removeItem(k); sessionStorage.removeItem(k); }
   await sb().auth.signOut().catch(() => null);
   refreshPros();
 }
@@ -450,6 +452,53 @@ export async function sendMessage(bookingId: string, texto: string, quem: "clien
   if (DEMO) { demoMsg(bookingId, { sender: quem, kind: "texto", body: t }); return; }
   const { error } = await sb().rpc("enviar_mensagem", { p_booking: bookingId, p_texto: t });
   if (error) throw new Error(error.message);
+}
+// Mensagens novas (o balão redondo da tela inicial). O "já vi" fica só neste aparelho:
+// guarda, por reserva, a hora da última mensagem que apareceu na tela. Mensagens anteriores
+// ao primeiro uso neste aparelho não contam como novas.
+type Visto = { u: string; desde: string; b: Record<string, string> };
+/** Guardado por conta: se outra pessoa entrar neste aparelho, recomeça do zero. Sair da conta apaga. */
+function loadVisto(u: string): Visto {
+  try { const v = JSON.parse(localStorage.getItem(VISTO_KEY) || "null"); if (v?.u === u && v.desde && v.b) return v; } catch { /* recomeça */ }
+  const v = { u, desde: new Date().toISOString(), b: {} };
+  localStorage.setItem(VISTO_KEY, JSON.stringify(v));
+  return v;
+}
+/** Marca como lidas as mensagens desta reserva até `ate` (a conversa apareceu na tela). */
+export function marcarChatVisto(u: string, bookingId: string, ate: string) {
+  const v = loadVisto(u);
+  if (v.b[bookingId] && Date.parse(v.b[bookingId]) >= Date.parse(ate)) return;
+  v.b[bookingId] = ate;
+  localStorage.setItem(VISTO_KEY, JSON.stringify(v));
+  window.dispatchEvent(new Event("theguy-chat-visto"));
+}
+export type MsgNova = { bookingId: string; quem: "cliente" | "profissional" };
+/** Mensagens que a outra pessoa mandou e que ainda não apareceram na tela (uma entrada por mensagem). */
+export async function mensagensNovas(me: NonNullable<Me>): Promise<MsgNova[]> {
+  const v = loadVisto(me.id);
+  const t = (iso?: string) => (iso ? Date.parse(iso) : 0);
+  const nova = (bookingId: string, at: string) => t(at) > t(v.desde) && t(at) > t(v.b[bookingId]);
+  if (DEMO) {
+    const chat = loadChat(), out: MsgNova[] = [];
+    for (const b of load().bookings) for (const m of chat[b.id] ?? []) {
+      if (!nova(b.id, m.at)) continue;
+      if (m.sender !== "cliente") out.push({ bookingId: b.id, quem: "cliente" });
+      if (b.proId === me.proId && m.sender === "cliente") out.push({ bookingId: b.id, quem: "profissional" });
+    }
+    return out;
+  }
+  const mes = new Date(Date.now() - 30 * 864e5).toISOString();
+  const { data, error } = await sb().from("booking_messages")
+    .select("booking_id, sender, created_at, bookings!inner(client_id, professional_id)")
+    .gt("created_at", v.desde > mes ? v.desde : mes).order("created_at", { ascending: false }).limit(200);
+  if (error) throw new Error(error.message);
+  const out: MsgNova[] = [];
+  for (const r of (data ?? []) as unknown as { booking_id: string; sender: string; created_at: string; bookings: { client_id: string | null; professional_id: string } }[]) {
+    if (!nova(r.booking_id, r.created_at)) continue;
+    if (r.bookings.client_id === me.id && r.sender !== "cliente") out.push({ bookingId: r.booking_id, quem: "cliente" });
+    else if (me.proId && r.bookings.professional_id === me.proId && r.sender === "cliente") out.push({ bookingId: r.booking_id, quem: "profissional" });
+  }
+  return out;
 }
 /** Chave Pix da profissional para pagar esta reserva (só a cliente dela, enquanto o Pix está pendente). */
 export async function getBookingPix(b: Booking): Promise<{ key: string; name: string | null } | null> {

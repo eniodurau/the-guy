@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import AddressBox from "@/components/AddressBox";
+import ChatFab from "@/components/ChatFab";
 import Filters from "@/components/Filters";
 import Icon from "@/components/Icon";
 import Screen from "@/components/Screen";
@@ -36,6 +37,7 @@ export default function Home() {
         </div>
         <footer className="sign"><Icon svg={WORDMARK} /><p>Beleza em Curitiba, com agenda aberta.</p></footer>
       </div>
+      <ChatFab />
     </Screen>
   );
 }
