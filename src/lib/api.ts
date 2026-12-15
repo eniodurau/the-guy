@@ -453,8 +453,37 @@ export async function getMessagesOf(ids: string[]): Promise<Record<string, ChatM
   if (DEMO) { const c = loadChat(); for (const id of ids) out[id] = c[id] ?? []; return out; }
   const { data, error } = await sb().from("booking_messages").select("id, booking_id, sender, kind, body, created_at").in("booking_id", ids).order("created_at").limit(2000);
   if (error) throw new Error(error.message);
-  for (const r of data ?? []) out[r.booking_id]?.push({ id: r.id, sender: r.sender, kind: r.kind, body: r.body, at: r.created_at });
+  for (const r of data ?? []) out[r.booking_id]?.push({ id: r.id, sender: r.sender, kind: r.kind, body: r.body, at: r.created_at, bookingId: r.booking_id });
   return out;
+}
+// ---- vários serviços marcados juntos = um pedido só: uma conversa e um cartão ----
+/** Junta as reservas do mesmo grupo (na ordem da lista). Reserva sem grupo vira um pedido de um serviço. */
+export function juntarPedidos(list: Booking[]): Booking[][] {
+  const out: Booking[][] = [], por = new Map<string, Booking[]>();
+  for (const b of list) {
+    if (!b.grupo) { out.push([b]); continue; }
+    const g = por.get(b.grupo);
+    if (g) g.push(b); else { const n = [b]; por.set(b.grupo, n); out.push(n); }
+  }
+  for (const g of out) g.sort((a, z) => a.startsAt.localeCompare(z.startsAt));
+  return out;
+}
+/** Reserva onde a mensagem nova é gravada: a primeira do pedido que ainda está confirmada. */
+export const chatDoPedido = (g: Booking[]) => g.find((x) => x.status === "confirmada") ?? g[0];
+/**
+ * Junta as mensagens das reservas de um pedido numa conversa só. O banco abre o chat em cada
+ * reserva confirmada, então o aviso do Pix e o endereço repetidos aparecem uma vez só.
+ */
+export function unirConversa(porReserva: Record<string, ChatMsg[]>): ChatMsg[] {
+  const todas = Object.entries(porReserva).flatMap(([id, ms]) => ms.map((m) => ({ ...m, bookingId: id })));
+  todas.sort((a, z) => a.at.localeCompare(z.at));
+  const visto = new Set<string>();
+  return todas.filter((m) => {
+    if (m.kind === "texto") return true;
+    const k = `${m.sender}|${m.kind}|${m.body}`;
+    if (visto.has(k)) return false;
+    visto.add(k); return true;
+  });
 }
 export async function sendMessage(bookingId: string, texto: string, quem: "cliente" | "profissional") {
   const t = texto.trim();
@@ -486,18 +515,27 @@ export function marcarChatVisto(u: string, bookingId: string, ate: string) {
 export type MsgNova = { bookingId: string; quem: "cliente" | "profissional" };
 /** Quantas mensagens desta conversa ainda não apareceram na tela (só as que a outra pessoa mandou). */
 export function contaNovas(u: string, bookingId: string, quem: "cliente" | "profissional", msgs: ChatMsg[]) {
-  const v = loadVisto(u), desde = Math.max(Date.parse(v.desde), v.b[bookingId] ? Date.parse(v.b[bookingId]) : 0);
-  return msgs.filter((m) => Date.parse(m.at) > desde && (quem === "cliente" ? m.sender !== "cliente" : m.sender === "cliente")).length;
+  const v = loadVisto(u), t = (id: string) => Math.max(Date.parse(v.desde), v.b[id] ? Date.parse(v.b[id]) : 0);
+  // numa conversa de pedido cada mensagem conta pela reserva onde foi gravada
+  return msgs.filter((m) => Date.parse(m.at) > t(m.bookingId ?? bookingId) && (quem === "cliente" ? m.sender !== "cliente" : m.sender === "cliente")).length;
 }
 /** Mensagens que a outra pessoa mandou e que ainda não apareceram na tela (uma entrada por mensagem). */
 export async function mensagensNovas(me: NonNullable<Me>): Promise<MsgNova[]> {
   const v = loadVisto(me.id);
   const t = (iso?: string) => (iso ? Date.parse(iso) : 0);
   const nova = (bookingId: string, at: string) => t(at) > t(v.desde) && t(at) > t(v.b[bookingId]);
+  // pedido com vários serviços: o aviso do Pix e o endereço repetidos em cada reserva contam uma vez só
+  const ja = new Set<string>();
+  const repetida = (grupo: string | null | undefined, sender: string, kind: string, body: string) => {
+    if (!grupo || kind === "texto") return false;
+    const k = `${grupo}|${sender}|${kind}|${body}`;
+    if (ja.has(k)) return true;
+    ja.add(k); return false;
+  };
   if (DEMO) {
     const chat = loadChat(), out: MsgNova[] = [];
     for (const b of load().bookings) for (const m of chat[b.id] ?? []) {
-      if (!nova(b.id, m.at)) continue;
+      if (!nova(b.id, m.at) || repetida(b.grupo, m.sender, m.kind, m.body)) continue;
       if (m.sender !== "cliente") out.push({ bookingId: b.id, quem: "cliente" });
       if (b.proId === me.proId && m.sender === "cliente") out.push({ bookingId: b.id, quem: "profissional" });
     }
@@ -505,12 +543,12 @@ export async function mensagensNovas(me: NonNullable<Me>): Promise<MsgNova[]> {
   }
   const mes = new Date(Date.now() - 30 * 864e5).toISOString();
   const { data, error } = await sb().from("booking_messages")
-    .select("booking_id, sender, created_at, bookings!inner(client_id, professional_id)")
+    .select("booking_id, sender, kind, body, created_at, bookings!inner(client_id, professional_id, grupo)")
     .gt("created_at", v.desde > mes ? v.desde : mes).order("created_at", { ascending: false }).limit(200);
   if (error) throw new Error(error.message);
   const out: MsgNova[] = [];
-  for (const r of (data ?? []) as unknown as { booking_id: string; sender: string; created_at: string; bookings: { client_id: string | null; professional_id: string } }[]) {
-    if (!nova(r.booking_id, r.created_at)) continue;
+  for (const r of (data ?? []) as unknown as { booking_id: string; sender: string; kind: string; body: string; created_at: string; bookings: { client_id: string | null; professional_id: string; grupo: string | null } }[]) {
+    if (!nova(r.booking_id, r.created_at) || repetida(r.bookings.grupo, r.sender, r.kind, r.body)) continue;
     if (r.bookings.client_id === me.id && r.sender !== "cliente") out.push({ bookingId: r.booking_id, quem: "cliente" });
     else if (me.proId && r.bookings.professional_id === me.proId && r.sender === "cliente") out.push({ bookingId: r.booking_id, quem: "profissional" });
   }

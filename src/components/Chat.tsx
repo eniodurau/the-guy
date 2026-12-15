@@ -1,23 +1,27 @@
 "use client";
 // Chat interno da reserva (no lugar do WhatsApp). Abre quando a profissional confirma o Pix;
 // a primeira mensagem é o endereço completo, enviado pelo banco. Atualiza sozinho a cada poucos segundos.
+// Vários serviços marcados juntos (mesmo grupo) são um pedido só: uma conversa para todos.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chatAberto, getMessages, marcarChatVisto, sendMessage } from "@/lib/api";
+import { chatAberto, chatDoPedido, getMessagesOf, marcarChatVisto, sendMessage, unirConversa } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import type { Booking, ChatMsg } from "@/lib/types";
 
 const hora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
 
-export default function Chat({ b, quem }: { b: Booking; quem: "cliente" | "profissional" }) {
+export default function Chat({ b: b0, quem, grupo }: { b: Booking; quem: "cliente" | "profissional"; grupo?: Booking[] }) {
+  const pedido = grupo?.length ? grupo : [b0];
+  const b = chatDoPedido(pedido); // onde a mensagem nova é gravada
+  const ids = pedido.map((x) => x.id).sort().join(",");
   const { me, toast } = useApp();
   const [msgs, setMsgs] = useState<ChatMsg[] | null>(null);
   const [txt, setTxt] = useState("");
   const [enviando, setEnviando] = useState(false);
   const fim = useRef<HTMLDivElement>(null);
   const outro = quem === "cliente" ? b.proName.split(" ")[0] : (b.clientName.split(" ")[0] || "Cliente");
-  const aberto = chatAberto(b);
+  const aberto = pedido.some(chatAberto);
 
-  const load = useCallback(() => getMessages(b.id).then(setMsgs).catch(() => setMsgs((m) => m ?? [])), [b.id]);
+  const load = useCallback(() => getMessagesOf(ids.split(",")).then((r) => setMsgs(unirConversa(r))).catch(() => setMsgs((m) => m ?? [])), [ids]);
   useEffect(() => {
     load();
     if (!aberto) return;
@@ -26,7 +30,7 @@ export default function Chat({ b, quem }: { b: Booking; quem: "cliente" | "profi
   }, [load, aberto]);
   const n = msgs?.length ?? 0;
   const ultima = msgs?.[n - 1]?.at;
-  useEffect(() => { if (ultima && me) marcarChatVisto(me.id, b.id, ultima); }, [me, b.id, ultima]); // apareceu na tela = lida (apaga o aviso do balão)
+  useEffect(() => { if (ultima && me) for (const id of ids.split(",")) marcarChatVisto(me.id, id, ultima); }, [me, ids, ultima]); // apareceu na tela = lida (apaga o aviso do balão)
   useEffect(() => { if (n) fim.current?.scrollIntoView({ block: "nearest" }); }, [n]);
 
   const enviar = async (e: React.FormEvent) => {

@@ -120,6 +120,8 @@ span.btn{display:inline-flex;align-items:center;justify-content:center;opacity:.
 .cat-tag{margin:8px 0 0;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:12px}
 .chip.seguido{margin:0 0 10px;display:block;width:100%;text-align:left}
 .grupo-lista{display:flex;flex-direction:column;gap:6px}
+/* pedido com vários serviços: um cartão, cada serviço numa faixa */
+.pedido-item{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px}
 
 /* avaliação depois do serviço (0 a 5 estrelas) */
 .avaliar{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}

@@ -119,7 +119,7 @@ export type NewBooking = {
 };
 
 /** Mensagem do chat de uma reserva (abre quando o Pix é confirmado). */
-export type ChatMsg = { id: string; sender: "cliente" | "profissional" | "sistema"; kind: "texto" | "endereco" | "aviso"; body: string; at: string };
+export type ChatMsg = { id: string; sender: "cliente" | "profissional" | "sistema"; kind: "texto" | "endereco" | "aviso"; body: string; at: string; bookingId?: string };
 
 /** Avaliação que aparece no perfil público (só elogios com comentário). */
 export type Review = { nota: number; comentario: string; cliente: string; quando: string; servico: string };

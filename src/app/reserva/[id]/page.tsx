@@ -85,7 +85,7 @@ export default function Reserva() {
                 <span className="p">{brl(x.total)}</span>
               </Link>
             ))}
-            <p className="meta" style={{ margin: 0 }}>Cada serviço tem o próprio status e pode ser cancelado separado.{grupo.some((x) => x.location === "casa" && x.travelFee === 0) ? " Os seguidos em casa pagam o deslocamento uma vez só." : ""}</p>
+            <p className="meta" style={{ margin: 0 }}>É um pedido só: um Pix e uma conversa com {b.proName.split(" ")[0]}. Cada serviço tem o próprio status e pode ser cancelado separado.{grupo.some((x) => x.location === "casa" && x.travelFee === 0) ? " Os seguidos em casa pagam o deslocamento uma vez só." : ""}</p>
           </div>
         )}
         <div className="card">
@@ -137,7 +137,7 @@ export default function Reserva() {
         {b.status === "em_analise" && <p className="warn">Recebemos sua reclamação. A equipe do The Guy vai analisar e responder pelo suporte.</p>}
         {b.status === "reembolsada" && <p className="warn">Sua reclamação foi aceita: {b.proName.split(" ")[0]} devolve {brl(b.total)} por Pix.</p>}
 
-        {temChat(b) && <Chat b={b} quem="cliente" />}
+        {(grupo.length > 1 ? grupo : [b]).some(temChat) && <Chat b={b} grupo={grupo.length > 1 ? grupo : undefined} quem="cliente" />}
 
         {ativa && !faltaConfirmar(b) && (!conf ? <button className="link" onClick={() => setConf(true)}>Cancelar horário</button> : (
           <div className="card">
