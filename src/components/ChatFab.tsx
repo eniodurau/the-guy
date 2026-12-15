@@ -1,5 +1,5 @@
 "use client";
-// Balão redondo da tela inicial: leva às conversas e mostra quantas mensagens novas chegaram.
+// Balão redondo da tela inicial: abre a tela Conversas e mostra quantas mensagens novas chegaram.
 // Confere a cada 20 segundos com o app aberto (e quando a pessoa volta para ele).
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -25,14 +25,8 @@ export default function ChatFab() {
   if (!me) return null;
 
   const n = novas.length;
-  const reservas = [...new Set(novas.map((x) => x.bookingId))];
-  // uma conversa só: abre direto nela; várias: a lista de reservas confirmadas (cliente) ou o painel (profissional)
-  const href = reservas.length === 1
-    ? (novas[0].quem === "cliente" ? `/reserva/${reservas[0]}` : `/painel?chat=${reservas[0]}`)
-    : novas.some((x) => x.quem === "cliente") ? "/servicos?aba=confirmados"
-    : n || me.proId ? "/painel" : "/servicos?aba=confirmados";
   return (
-    <Link href={href} className={"chat-fab" + (n ? " novo" : "")} aria-label={n ? `${n} ${n === 1 ? "mensagem nova" : "mensagens novas"}` : "Conversas"}>
+    <Link href="/conversas" className={"chat-fab" + (n ? " novo" : "")} aria-label={n ? `${n} ${n === 1 ? "mensagem nova" : "mensagens novas"}` : "Conversas"}>
       <Icon svg={BALAO} />
       {n > 0 && <span className="badge" aria-hidden="true">{n > 9 ? "9+" : n}</span>}
     </Link>

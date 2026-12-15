@@ -445,6 +445,16 @@ export async function getMessages(bookingId: string): Promise<ChatMsg[]> {
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => ({ id: r.id, sender: r.sender, kind: r.kind, body: r.body, at: r.created_at }));
 }
+/** Mensagens de várias reservas numa consulta só (tela Conversas). */
+export async function getMessagesOf(ids: string[]): Promise<Record<string, ChatMsg[]>> {
+  const out: Record<string, ChatMsg[]> = Object.fromEntries(ids.map((id) => [id, []]));
+  if (!ids.length) return out;
+  if (DEMO) { const c = loadChat(); for (const id of ids) out[id] = c[id] ?? []; return out; }
+  const { data, error } = await sb().from("booking_messages").select("id, booking_id, sender, kind, body, created_at").in("booking_id", ids).order("created_at").limit(2000);
+  if (error) throw new Error(error.message);
+  for (const r of data ?? []) out[r.booking_id]?.push({ id: r.id, sender: r.sender, kind: r.kind, body: r.body, at: r.created_at });
+  return out;
+}
 export async function sendMessage(bookingId: string, texto: string, quem: "cliente" | "profissional") {
   const t = texto.trim();
   if (!t) throw new Error("Escreva uma mensagem");
@@ -473,6 +483,11 @@ export function marcarChatVisto(u: string, bookingId: string, ate: string) {
   window.dispatchEvent(new Event("theguy-chat-visto"));
 }
 export type MsgNova = { bookingId: string; quem: "cliente" | "profissional" };
+/** Quantas mensagens desta conversa ainda não apareceram na tela (só as que a outra pessoa mandou). */
+export function contaNovas(u: string, bookingId: string, quem: "cliente" | "profissional", msgs: ChatMsg[]) {
+  const v = loadVisto(u), desde = Math.max(Date.parse(v.desde), v.b[bookingId] ? Date.parse(v.b[bookingId]) : 0);
+  return msgs.filter((m) => Date.parse(m.at) > desde && (quem === "cliente" ? m.sender !== "cliente" : m.sender === "cliente")).length;
+}
 /** Mensagens que a outra pessoa mandou e que ainda não apareceram na tela (uma entrada por mensagem). */
 export async function mensagensNovas(me: NonNullable<Me>): Promise<MsgNova[]> {
   const v = loadVisto(me.id);

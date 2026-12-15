@@ -20,7 +20,7 @@ type Props = {
 };
 
 const TABS = [
-  { href: "/", label: "Início", icon: CASA, match: (p: string) => p === "/" || p.startsWith("/categoria") },
+  { href: "/", label: "Início", icon: CASA, match: (p: string) => p === "/" || p.startsWith("/categoria") || p.startsWith("/conversas") },
   { href: "/buscar", label: "Buscar", icon: LUPA, match: (p: string) => p.startsWith("/buscar") },
   { href: "/servicos", label: "Serviços", icon: LISTA, match: (p: string) => p.startsWith("/servicos") || p.startsWith("/reserva") },
   { href: "/perfil", label: "Perfil", icon: PESSOA, match: (p: string) => p.startsWith("/perfil") || p.startsWith("/suporte") || p.startsWith("/parceira") || p.startsWith("/painel") },
